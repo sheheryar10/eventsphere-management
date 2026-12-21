@@ -1,0 +1,1363 @@
+================================================================================
+                     EVENTSPHERE MANAGEMENT - USER GUIDE
+        Expo & Event Management Platform (Organizer / Exhibitor / Attendee)
+================================================================================
+
+Version      : 2.1
+Last updated : December 2026
+Project      : EventSphere Management (MERN Stack eProject)
+App URL      : http://localhost:5173
+API URL      : http://localhost:5000/api
+
+This guide explains, step by step, how every type of user uses EventSphere:
+  1. Public Visitor (not logged in)
+  2. Organizer / Admin
+  3. Exhibitor
+  4. Attendee
+
+It also covers the shared features (email verification, password reset by
+email, cookie sessions, persisted notifications, real-time updates, uploads,
+paginated chat with read receipts, User Guide, calendar export, seeded
+accounts, troubleshooting and a walkthrough checklist).
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+  1. What is EventSphere?
+  2. Quick Start (run the app)
+  3. Seeded Accounts & Credentials
+  4. Public Visitor - Landing Page & Home Experience
+  5. Creating an Account, Email Verification, Login & Password Reset
+       5.1 Sign up (/register)
+       5.2 Verify your email (/verify-email/:token)
+       5.3 Login (/login) - including unverified & blocked accounts
+       5.4 Forgot & reset password (/forgot-password, /reset-password/:token)
+       5.5 Logging out
+  6. Shared Workspace Features (all logged-in users)
+       6.1 Sidebar navigation, topbar & mobile header
+       6.2 In-app User Guide (quick-start modal)
+       6.3 Notification Center (server-persisted)
+       6.4 Real-time updates & toasts
+       6.5 Messages (real-time chat with read receipts)
+       6.6 Feedback & Support
+  7. Organizer / Admin Guide
+       7.1 Organizer Dashboard (analytics, date ranges, CSV export)
+       7.2 Expos - Expo management list
+       7.3 Expo Workspace (creating & running an expo)
+             7.3.1 Overview tab
+             7.3.2 Floor plan tab (generate & manage booths)
+             7.3.3 Applications tab (review applications & documents)
+             7.3.4 Schedule tab (sessions & speakers)
+             7.3.5 Analytics tab
+       7.4 Users page (verify, resend, block/unblock, delete)
+       7.5 Feedback inbox
+  8. Exhibitor Guide
+       8.1 Exhibitor Dashboard (hub)
+       8.2 Browse Expos & Apply to exhibit (with document uploads)
+       8.3 Floor plan tab - Reserve / Release a booth
+       8.4 My Profile (company profile, logo upload, email status, password)
+       8.5 Editing booth details
+  9. Attendee Guide
+       9.1 Attendee Dashboard
+       9.2 Browse Expos & Expo Detail page (availability rules)
+       9.3 Registering for an expo
+       9.4 Schedule tab - Book sessions & Bookmark (booking rules)
+       9.5 My Schedule - calendar export (.ics)
+       9.6 Exhibitors directory & Exhibitor profile
+       9.7 Messaging exhibitors
+ 10. Complete Walkthrough (suggested script for presentation)
+ 11. Advanced & Interactive Features (what makes the app feel alive)
+ 12. Status & Badge Reference
+ 13. Tips & Troubleshooting
+ 14. Final Checklist
+ 15. Project Structure & Useful Commands
+
+================================================================================
+1. WHAT IS EVENTSPHERE?
+================================================================================
+EventSphere Management is a complete expo/event management system built with the
+MERN stack (MongoDB, Express, React, Node.js) plus Socket.IO for real-time
+communication. It connects three user groups on one platform:
+
+  - ORGANIZERS (Admin): create and publish expos, upload cover images, build
+    interactive booth floor plans, review exhibitor applications (including
+    uploaded documents), manage session schedules, chat with users, manage all
+    platform accounts (verify, block, delete), answer feedback and track live
+    analytics with date ranges and CSV export.
+
+  - EXHIBITORS: sign up with a company profile, apply to exhibit at expos with
+    supporting documents, get approved by the organizer, reserve an available
+    booth on the floor plan, upload their company logo, showcase products/staff
+    and chat with attendees.
+
+  - ATTENDEES: discover upcoming expos, register for expos, book or bookmark
+    sessions, build a personal schedule, export it to their phone calendar,
+    search the exhibitor directory and message companies directly.
+
+Account security is built in:
+  - Passwords are hashed; sessions use a secure httpOnly cookie (not readable by
+    JavaScript).
+  - New accounts MUST verify their email address before they can log in.
+  - Forgot-password sends a single-use reset link valid for 15 minutes.
+  - Blocking an account immediately stops its sessions.
+
+Everything updates in real time: notifications (saved in the database so they
+survive refresh and re-login), chat messages, read receipts and data changes
+appear instantly across open browser windows without refreshing the page.
+
+================================================================================
+2. QUICK START (RUN THE APP)
+================================================================================
+Prerequisites: Node.js 20.19+ / 22 LTS or newer, and MongoDB running locally
+on 127.0.0.1:27017 (or a MongoDB Atlas URI in server/.env).
+
+Terminal 1 - Backend (API + Socket.IO on port 5000):
+    cd server
+    npm install
+    npm run seed        (optional - loads sample data; all seeded accounts verified)
+    npm run dev         (or: npm start)
+
+Terminal 2 - Frontend (React + Vite on port 5173):
+    cd client
+    npm install
+    npm run dev
+
+Open http://localhost:5173 in your browser.
+
+Note: The public home page ("/") is ALWAYS shown first, even if you are already
+logged in. Use the Dashboard button in the top navigation to jump to your
+workspace.
+
+Email in local development:
+  With SMTP left blank in server/.env, verification/reset emails are sent to a
+  Nodemailer Ethereal test inbox and ALSO saved as HTML files in
+  server/emails-outbox/. The UI shows development shortcut buttons ("Verify
+  email now", "Open reset page", "View sent email") so you can test the whole
+  flow without a real mailbox. For real delivery, configure SMTP in
+  server/.env (see EventSphere-Run-Setup-Guide.txt, section 14).
+
+================================================================================
+3. SEEDED ACCOUNTS & CREDENTIALS
+================================================================================
+All seeded accounts are ALREADY email-verified and active - they can log in
+immediately (the email-verification requirement applies to accounts created
+through Sign up, not to these seeded logins). The Login page does NOT show
+demo cards and does not pre-fill any email or password; type the credentials
+from this list. Passwords are case-sensitive.
+
+  ROLE       NAME                          EMAIL                       PASSWORD
+  ---------  ----------------------------  --------------------------  ------------
+  Organizer  Ayesha Khan                   admin@eventsphere.com       Admin@123
+  Exhibitor  Asad Mehmood (Optix)          asad@optixtech.pk           Exhibitor@123
+  Exhibitor  Dr. Hira Shaikh (Medixa)      hira@medixa.pk              Exhibitor@123
+  Exhibitor  Usman Tariq (Zaiqa Foods)     usman@zaiqafoods.pk         Exhibitor@123
+  Exhibitor  Maryam Javed (Verde Farms)    maryam@verdefarms.pk        Exhibitor@123
+  Exhibitor  Kamran Qureshi (SkillBridge)  kamran@skillbridge.pk       Exhibitor@123
+  Exhibitor  Faisal Naveed (Kaya Build)    faisal@kayabuild.pk         Exhibitor@123
+  Attendee   Areeba Nadeem                 areeba.nadeem@gmail.com     Attendee@123
+  Attendee   Danish Iqbal                  danish.iqbal92@outlook.com  Attendee@123
+  Attendee   Zoya Zahid                    zoya.zahid@gmail.com        Attendee@123
+  Attendee   Sameer Abbasi                 sameer.abbasi@gmail.com     Attendee@123
+  Attendee   Anum Farooq                   anum.farooq@hotmail.com     Attendee@123
+  Attendee   Taimoor Sheikh                taimoor.sheikh@gmail.com    Attendee@123
+  Attendee   Rabia Aslam                   rabia.aslam88@gmail.com     Attendee@123
+  Attendee   Junaid Akhtar                 junaid.akhtar@outlook.com   Attendee@123
+  Attendee   Nimra Yousaf                  nimra.yousaf@gmail.com      Attendee@123
+  Attendee   Shayan Malik                  shayan.malik@gmail.com      Attendee@123
+  Attendee   Mehwish Qadir                 mehwish.qadir@yahoo.com     Attendee@123
+  Attendee   Hassan Raza                   hassan.raza21@gmail.com     Attendee@123
+
+What the seeded data already contains (after npm run seed):
+
+  DATASET SUMMARY
+    19 users   1 organizer, 6 exhibitors, 12 attendees (all verified)
+    5 expos    TechFest Karachi            published, starts in 14 days, 3 days
+               Lahore Health & Care Expo   published, starts in 28 days, 2 days
+               AgriFresh Expo              completed, ran 6 to 4 days ago
+               Auto & Mobility Expo        published, starts in 38 days, 3 days
+               Startup Chowk               draft, starts in 52 days, 2 days
+    45 booths  5 allocated, 1 reserved, 39 available
+    15 exhibitor applications (6 approved, 4 pending, 5 rejected)
+    16 sessions (TechFest 4, Health & Care 4, AgriFresh 3, Auto 4, Startup 1)
+    72 registrations (22 expo registrations + 50 session bookings)
+    8 bookmarks, 18 messages, 5 feedback entries, 27 notifications
+
+  - admin@eventsphere.com (Ayesha Khan, Organizer)
+      Sees all 5 expos (including the Startup Chowk draft), 6 exhibitors,
+      4 pending applications, 12 attendees, 22 expo registrations, 6 of 45
+      booths filled, 3 open feedback items and the full message inbox.
+
+  - asad@optixtech.pk (Asad Mehmood - Optix Technologies)
+      Approved for TechFest Karachi (booth A-01, Hall A) and Auto & Mobility
+      Expo (booth C-01, Hall C); rejected for Lahore Health & Care Expo.
+      Speaks in two sessions; has an existing attendee chat thread.
+
+  - hira@medixa.pk (Dr. Hira Shaikh - Medixa Diagnostics)
+      Approved for Lahore Health & Care Expo (booth B-01, Hall B); pending
+      application for TechFest Karachi; receives a message from Zoya Zahid.
+
+  - usman@zaiqafoods.pk (Usman Tariq - Zaiqa Foods)
+      Approved for AgriFresh Expo (booth A-01, Hall A, tasting counter);
+      pending for Lahore Health & Care Expo; rejected for TechFest Karachi.
+
+  - maryam@verdefarms.pk (Maryam Javed - Verde Farms)
+      Approved for AgriFresh Expo (booth A-02, Hall A); rejected for Lahore
+      Health & Care Expo.
+
+  - kamran@skillbridge.pk (Kamran Qureshi - SkillBridge)
+      Pending for TechFest Karachi; rejected for Lahore Health & Care Expo;
+      no booth yet.
+
+  - faisal@kayabuild.pk (Faisal Naveed - Kaya Build Studio)
+      Approved for Auto & Mobility Expo (booth C-02, Hall C, reserved);
+      pending for TechFest Karachi; rejected for AgriFresh Expo.
+
+  - Attendees (password Attendee@123)
+      Areeba Nadeem (areeba.nadeem@gmail.com) is the busiest attendee:
+      registered for TechFest Karachi + AgriFresh Expo, 5 booked sessions,
+      2 bookmarks, chats with Optix Technologies, Zaiqa Foods and Danish
+      Iqbal, and one feedback suggestion. Danish Iqbal, Zoya Zahid, Sameer
+      Abbasi, Anum Farooq, Taimoor Sheikh, Rabia Aslam, Junaid Akhtar, Nimra
+      Yousaf, Shayan Malik, Mehwish Qadir and Hassan Raza each have their own
+      expo registrations, session bookings (3-5 each), bookmarks and/or
+      messages. Mehwish Qadir has not logged in yet ("Has not logged in yet"
+      on the admin Users page).
+
+================================================================================
+4. PUBLIC VISITOR - LANDING PAGE & HOME EXPERIENCE
+================================================================================
+Open http://localhost:5173/ (no login required).
+
+Top to bottom, the public home page contains:
+
+  a) Announcement bar (top strip)
+     A live pulsing-dot banner that highlights the next upcoming expo with its
+     title, dates and venue, plus a "Register now" link (or "View expo" if
+     you are already logged in).
+
+  b) Public navigation bar
+     - EventSphere logo (the new gradient mark + name, returns to top of the
+       home page)
+     - Section links: Features, For Everyone, Gallery, Upcoming Expos
+     - Visitors see: Log in | Sign up buttons (buttons never wrap awkwardly)
+     - Logged-in users see: Dashboard button (goes to /app)
+     - On mobile, links collapse behind the menu (hamburger) button.
+     - The browser tab shows the matching favicon (logo.svg).
+
+  c) Hero section
+     - Automatic background slideshow: three full-width photos cross-fade
+       every 5.5 seconds with a gentle zoom. Use the dot indicators at the
+       bottom-right of the hero to jump to a specific slide.
+     - Badge "For organizers, exhibitors and attendees", headline "Plan the
+       expo. Run the floor." and a short description of what EventSphere keeps
+       together in one account.
+     - Buttons: "Create an account" + "Log in" (visitors) or "Open dashboard"
+       + "See upcoming expos" (logged-in users), plus a "See what's coming up"
+       link that scrolls to the upcoming expos.
+     - Animated live statistics counters: Expos on the calendar, Exhibiting
+       companies, Sessions & talks - the numbers count up when the page loads
+       and reflect the published/ongoing expos in the database.
+     - On large screens, an "Organizer dashboard" preview card shows the next
+       expo's real name, venue, exhibitor/booth/registration counts and a
+       sample booth layout.
+
+  d) Featured expo promo banner
+     Photo banner of the next upcoming expo with:
+     - Expo title, description, dates and venue
+     - LIVE COUNTDOWN timer (Days : Hrs : Min : Sec) that ticks every second
+       until the expo starts
+     - "Register as attendee" and "Apply as exhibitor" buttons
+
+  e) Features section ("What's inside" / "Everything the expo needs, in one
+     place")
+     Six cards: Expo Management, Booth Floor Plans, Exhibitor Portal,
+     Attendee Experience, Real-time Updates, Analytics & Reports.
+
+  f) Roles section ("Who it's for" / "Built for three kinds of people")
+     Three summary cards for Organizers, Exhibitors and Attendees explaining
+     what each role can do.
+
+  g) Gallery section ("On the expo floor" / "What a show day looks like")
+     Photo mosaic of the expo floor, keynote panels and networking with hover
+     zoom effect.
+
+  h) Upcoming expos section ("On the calendar" / "Upcoming expos")
+     Live expo cards (published/ongoing expos, soonest first) with cover
+     photos, dates, venue, status badge and key stats. Clicking a card asks
+     you to log in.
+
+  i) Call-to-action section + Footer
+     "Coming to the next expo?" panel with "Create an account" / "Log in"
+     links (or "Open dashboard" / "Browse expos" for logged-in users), footer
+     navigation with the EventSphere logo and copyright.
+
+  j) Scroll animations & Back-to-top button
+     Sections fade and slide in smoothly as you scroll down (scroll-reveal).
+     After scrolling down, a floating "Back to top" button appears at the
+     bottom-right corner - click it to glide back to the top.
+
+================================================================================
+5. CREATING AN ACCOUNT, EMAIL VERIFICATION, LOGIN & PASSWORD RESET
+================================================================================
+5.1 Sign up (/register)
+    1. Click "Sign up" / "Create an account" on the home page.
+    2. Choose your account type: "Attendee" (visit & discover) or "Exhibitor"
+       (exhibit & showcase). Organizer accounts are created by the EventSphere
+       team (use the organizer account listed in section 3).
+    3. Fill in: Full name, Phone (optional), Email address, Password.
+       Password rules (a live checklist shows green ticks as you type):
+         - At least 8 characters
+         - Contains a letter
+         - Contains a number
+       Example: TechExpo2026
+    4. If you selected Exhibitor, also fill in Company name, Category,
+       Products/services, Website and Company description.
+    5. Click "Create account".
+       IMPORTANT: You are NOT logged in automatically. The account is created
+       as "unverified" and a branded verification email is sent to your address
+       (valid for 24 hours).
+
+    The page switches to a "Check your inbox to verify your email" screen:
+      - Shows the email address you registered with and explains that login is
+        only possible after verification.
+      - Reminders: link expires in 24 hours; check spam/promotions; already
+        verified users can go straight to login.
+      - "Resend verification email" button - a new link replaces the old one;
+        there is a 60-second cooldown between resends (the button counts down
+        "Resend available in 59s...").
+      - "Go to login" button and "Wrong email address? Use a different email"
+        link (returns to the form).
+      - In LOCAL DEVELOPMENT ONLY, an amber "Local development - email
+        preview" box appears with:
+            * "Verify email now"   -> opens the verification page directly
+            * "View sent email"    -> opens the rendered email (Ethereal
+              preview) so you can see exactly what was sent
+        (In production these helper buttons are hidden; the real email is the
+        only way to verify, which is the intended behavior.)
+
+5.2 Verify your email (/verify-email/:token)
+    - Click the "Verify this email address" button in the email (or use the
+      dev "Verify email now" button). The app opens /verify-email/<token>.
+    - While checking you see "Verifying your email." with a spinner.
+    - On success: "Email verified!" page.
+        * Your account is now active AND you are automatically signed in on
+          this device (the server sets the session cookie).
+        * A welcome notification is added to your Notification Center and a
+          welcome email is sent to your inbox.
+        * Click "Go to my dashboard" to enter your workspace (/app).
+    - If the link is invalid, already used, or older than 24 hours:
+        * You see "Verification link problem" with the reason.
+        * A "Need a new link?" form lets you enter your account email and
+          "Resend verification email". In development, a dev link "Open
+          verification link (dev)" appears after resending.
+        * Use "Back to login" if you already verified.
+    - The verification link works only ONCE. Requesting a resend invalidates
+      older links.
+
+5.3 Login (/login) - including unverified & blocked accounts
+    1. Enter your Email and Password, then click "Log in". The page does not
+       list or pre-fill demo accounts - type the credentials from section 3
+       (or the account you signed up with).
+    2. Use the eye icon in the password field to show/hide what you typed.
+    3. After login you land on your role's Dashboard at /app.
+       Tip: Click the EventSphere logo or visit "/" to see the public home
+       page again; use the Dashboard button there to return.
+
+    Login error messages you may see:
+      - "Invalid credentials" / wrong password -> check email & password
+        (passwords are case-sensitive).
+      - "Please verify your email address before logging in." (API code
+        EMAIL_NOT_VERIFIED) -> your account exists but the email is not
+        verified yet. The Login page shows a "Resend verification email"
+        button right under the error; in development an "Open verification
+        link" shortcut appears after resending.
+      - Account blocked message (API code ACCOUNT_BLOCKED) -> an organizer
+        blocked this account from the Users page. Existing sessions are
+        blocked immediately too. Contact the organizer to be unblocked.
+
+5.4 Forgot & reset password
+    (/forgot-password and /reset-password/:token)
+    1. On the Login page click "Forgot password?".
+    2. Enter your account email and submit.
+    3. You see "Check your email" with a short note that, if the account
+       exists, a reset link was sent (the same message is shown for unknown
+       emails - this prevents people from discovering which emails are
+       registered).
+       In LOCAL DEVELOPMENT an amber "Local development - email preview" box
+       appears with:
+           * "Open reset page"     -> opens the reset form
+           * "View sent email"     -> opens the rendered reset email
+       The reset email is also saved in server/emails-outbox/.
+    4. Reset form ("Set a new password"):
+         - New password + Confirm new password.
+         - Same password rules: at least 8 characters with a letter and a
+           number. A checklist ticks each rule live; a mismatch shows
+           "Passwords do not match".
+         - Submit -> "Password reset complete".
+       The reset link:
+         - is valid for 15 minutes and works only ONCE,
+         - clears any old session cookie,
+         - sends a "Your password was updated" confirmation email,
+         - also marks an unverified account as verified (clicking the emailed
+           link proves you own the inbox) - you can then log in with the new
+           password.
+    5. Log in with your new email + password. Old passwords and previously
+       issued sessions stop working.
+    6. If the link says it is invalid or expired, request a new one from
+       "Forgot password?".
+
+    Already logged in? You can change your password from the Exhibitor
+    "My Profile" page (or the profile endpoint). Changing a password signs out
+    other old tokens, keeps this browser signed in, and sends a confirmation
+    email.
+
+5.5 Logging out
+    Use the Logout option in the sidebar user panel (bottom of the sidebar).
+    The session cookie is cleared and cached profile/notifications are removed
+    from the browser.
+
+================================================================================
+6. SHARED WORKSPACE FEATURES (ALL LOGGED-IN USERS)
+================================================================================
+Every logged-in page lives inside the workspace at /app/... . The workspace has
+a dark sidebar on the left and a header on the right.
+
+6.1 Sidebar navigation, topbar & mobile header
+    - Sidebar (desktop): EventSphere logo + name at the top, role-specific
+      navigation links, a Messages unread badge when new messages arrive, a
+      "User Guide" button and the user panel (avatar, name, email, Logout
+      button).
+    - Desktop topbar: role label ("ORGANIZER WORKSPACE", "EXHIBITOR
+      WORKSPACE", "ATTENDEE WORKSPACE"), current page title, the "Guide"
+      button, the notification bell (with unread count) and your user chip.
+    - Mobile header (small screens): the page title, a bell icon, a Guide book
+      icon and your avatar. Open the sidebar with the menu button. The sidebar
+      closes automatically when you pick a page.
+
+6.2 In-app User Guide (quick-start modal)
+    - Open it anytime with the "Guide" / "Guide icon" button in the header or
+      the "User Guide" button in the sidebar.
+    - It has three tabs: Organizer, Exhibitor, Attendee. Your own role is
+      pre-selected and marked with a "YOU" badge, but you can view any role.
+    - Each tab shows numbered quick-start steps for that role.
+    - Click "Got it", press Escape, or click outside the modal to close it.
+    - This full text file (EventSphere-User-Guide.txt) is the detailed manual.
+
+6.3 Notification Center (bell icon) - server-persisted
+    - Notifications are stored in the MongoDB database per user - they are NOT
+      just browser data. Refreshing, closing the browser or logging in on
+      another device shows the same notifications.
+    - Events that create notifications include: new chat messages, application
+      approved/rejected, booth allocated/released, session/registration
+      confirmations, feedback resolved, account verified/unblocked, welcome
+      after email verification, and more.
+    - The bell shows a rose badge with the number of unread notifications.
+      It rings visually (BellRing icon) when there are unread items.
+    - Click the bell to open the dropdown panel:
+        * Header "Notifications" with the unread count, a Refresh button
+          (spins while reloading from the server), "Mark all read" and
+          "Clear all".
+        * Unread items have a violet dot and a soft indigo background.
+        * Each item shows title, message, relative time ("Just now", "5m ago",
+          "2h ago", "3d ago"), a chevron if it links somewhere, and a small
+          delete (trash) icon.
+        * Click a notification: it is marked read, the panel closes and you
+          navigate to the related page (e.g. a new message opens that chat,
+          an application decision opens your dashboard, resolved feedback
+          opens Feedback).
+        * Delete icon removes just that one notification from your account.
+        * "Mark all read" marks every item read; simply closing the panel also
+          marks the visible items read.
+        * "Clear all" removes all stored notifications for your account.
+        * The panel loads the latest 50 notifications; when empty it shows a
+          friendly "You're all caught up" state.
+    - Real-time notifications arrive instantly via Socket.IO and are saved
+      server-side in the same step, so the badge and list stay consistent.
+
+6.4 Real-time updates & toasts
+    - The app keeps a Socket.IO connection open while you are logged in (it
+      authenticates with the same httpOnly session cookie).
+    - Instant toast messages slide in at the top-right for actions and live
+      events (bottom on small screens).
+    - Data pages auto-refresh when related data changes on the server (for
+      example a new application appears on the organizer's workspace without
+      reloading, or a user list updates when someone verifies/blocks).
+    - If the connection drops, Socket.IO reconnects automatically.
+
+6.5 Messages (real-time chat) - /app/messages
+    - Left panel: "Conversations" with a count badge and a "+ New chat" button.
+        * Each row shows avatar, name, role label, last message preview
+          (prefixed "You: " when you sent it), relative time and an unread
+          count badge.
+        * Conversations load in pages (newest first); when there are more, a
+          "Load older conversations" button appears at the bottom of the list.
+    - Right panel: the active chat with message bubbles (yours on the right in
+      indigo, theirs on the left in white), timestamps, day separators and a
+      message input at the bottom (max 2000 characters). Press Enter or click
+      Send.
+    - History is paginated: when a chat has older messages, a "Load older
+      messages" button appears at the top to fetch earlier pages.
+    - Read receipts on YOUR sent messages:
+        * single check  = Sent (delivered to the server)
+        * double check in sky blue = Read (the other person opened the chat)
+      The change happens live - when the peer opens the conversation, your
+      open chat updates the tick without refreshing. You can hover the tick to
+      see "Read" or "Sent".
+    - Starting a new chat:
+        * From Messages: click "+ New chat" (or "Start a new chat" / the empty
+          state's "New chat" button) to open the "New conversation" dialog.
+          Type in "Find a person" (name, company or email) - the list searches
+          the verified, active user directory directly (it does not reveal
+          unverified or blocked accounts). Click a person to open that chat.
+        * From a context: Organizer: Users page -> "Message user" icon.
+          Attendee: Exhibitor profile -> "Message".
+          Both open /app/messages?to=<userId> with that chat selected.
+    - New messages arrive live in an open chat; otherwise a toast appears and
+      the bell + Messages sidebar badge increment.
+    - On mobile, the conversation list and chat panel switch screens; use the
+      back arrow next to the chat header to return to the list.
+    - Opening a chat automatically marks the peer's messages as read (and the
+      sender sees the double tick).
+
+6.6 Feedback & Support - /app/feedback
+    - All users can submit feedback:
+        1. Choose a type: Suggestion, Issue or Question.
+        2. Optionally pick a related expo.
+        3. Enter a Subject and Message.
+        4. Click "Submit feedback".
+    - Your submitted feedback appears in the list on the right with status
+      badge (Open, In Progress, Resolved) and date.
+    - When the organizer replies or resolves an item, the feedback card shows
+      the organizer's reply and updated status; you also receive a
+      "Feedback resolved" notification in the bell linking to Feedback.
+    - Organizer sees an inbox of ALL feedback with filters and can update
+      status + write a reply (see section 7.5).
+
+================================================================================
+7. ORGANIZER / ADMIN GUIDE
+================================================================================
+Log in with admin@eventsphere.com / Admin@123.
+Sidebar: Dashboard | Expos | Users | Messages | Feedback.
+
+7.1 Organizer Dashboard (analytics overview) - /app
+    - Page header: "Organizer dashboard - A live overview of expos, exhibitors,
+      attendees and performance." with a "Manage expos" shortcut button.
+    - Date range selector (7 days / 30 days / 90 days / 365 days):
+        * Switching the range updates the registration trend chart, the
+          "Top sessions" ranking and the range description. The last chosen
+          range is remembered.
+    - "Export CSV" button: downloads eventsphere-analytics-<days>d.csv - an
+      Excel-friendly file containing the summary KPIs, expo performance rows
+      (status, registrations, booth occupancy, booth views, sessions) and top
+      sessions for the selected range. A toast confirms "Analytics CSV
+      downloaded".
+    - KPI cards: Total expos, Exhibitors (with pending applications hint),
+      Attendees, Booth occupancy (percentage + filled/total booths).
+      If any accounts are waiting for email verification, a hint such as
+      "X accounts awaiting email verification" appears under the accounts
+      card and links to the Users page. When all are verified it says
+      "All accounts verified".
+    - "Registration trend" chart: area chart of daily registrations for the
+      selected range.
+    - "Top sessions" list: most popular sessions ranked by registrations with
+      progress bars.
+    - Two shortcut cards: "Open feedback" (number of feedback items awaiting
+      review -> opens the Feedback inbox) and "Platform users" (exhibitors +
+      attendees -> opens the Users page).
+    - "Expo performance" table: each expo with status, registrations, booth
+      occupancy, booth traffic and sessions, plus a "Manage" link.
+    - All data refreshes automatically in real time.
+
+7.2 Expos - Expo management list - /app/expos
+    - Header: "Expo management - Create and manage expo events, booths,
+      schedules and applications." and a "Create expo" button.
+    - Search box ("Search expos") + Status filter (All, Draft, Published,
+      Ongoing, Completed, Cancelled).
+    - Each expo card shows a gradient theme panel, status badge ("Not visible
+      to public" hint on drafts), dates and counts for exhibitors,
+      registrations, sessions and booths.
+    - Card actions: "Manage" (opens the Expo Workspace), Edit (pencil icon)
+      and Delete (trash icon). Deleting an expo cascades its booths, sessions,
+      applications, registrations and bookmarks (confirmation is required).
+    - Create/Edit expo form fields: Expo title, Theme, Location, Start date,
+      End date, Status, Cover image (upload a JPG/PNG/WEBP/GIF up to 3 MB OR
+      paste an image URL - leaving it empty falls back to bundled theme
+      images), Description. Create as Draft first, then switch to Published
+      when ready so attendees can see and register for it.
+
+    Expo status workflow:
+      Draft -> Published -> Ongoing -> Completed   (or Cancelled)
+      Only Published / Ongoing expos are visible to attendees and open for
+      registration. Completed expos remain visible for browsing history;
+      Draft expos are hidden from everyone except organizers. Cancelled /
+      completed expos close registration and session booking.
+
+7.3 Expo Workspace - /app/expos/:id (click an expo)
+    Top area: "All expos" back link, expo title + status badge, dates, venue
+    and registration count, plus "Save changes" (saves the Overview form) and
+    "Manage all" (back to Expos list). Below: 4 stat cards - Exhibitors,
+    Registrations, Booths (with how many occupied), Sessions.
+    Then five tabs:
+
+    7.3.1 Overview tab
+        - Edit the expo's core details in one form: Title, Theme, Location,
+          Start date, End date, Status (draft/published/ongoing/completed/
+          cancelled), Cover image (upload or URL), Description.
+        - Click "Save changes" at the top right to apply changes. Publishing
+          makes the expo visible on the public home page, attendee Browse
+          Expos and analytics.
+
+    7.3.2 Floor plan tab (booth management)
+        - Left: interactive colour-coded FloorPlan grid of all booths for
+          this expo. Click any booth to select it.
+          Colours: Available | Reserved | Allocated (see legend on the plan).
+        - Right: details of the selected booth.
+            * Select an available booth -> assign it to an APPROVED exhibitor
+              from the dropdown (Assign action). The exhibitor is notified
+              "Booth allocated".
+            * Select a reserved/allocated booth -> see who holds it and use
+              Release to make it available again (exhibitor is notified
+              "Booth released").
+            * Edit booth fields: Booth number, Hall, Size, Price (PKR) -> Save
+              details.
+            * Delete booth (with confirmation).
+        - "Generate booth grid" card: Rows (1-10), Columns (1-10), Hall, Size,
+          Price (PKR) -> Generate. Adds a new grid of booths to the floor plan
+          (e.g., 3 x 4 = 12 booths A-01 ... A-12).
+        - Attendees and exhibitors see the same floor plan in read-only or
+          self-service mode on their own Expo Detail page.
+
+    7.3.3 Applications tab (exhibitor applications)
+        - Filter chips with counts: All, Pending, Approved, Rejected (plus
+          summary counters).
+        - Each application row shows company/exhibitor name, email, status
+          badge, description, products, website, requested booth (if any) and
+          note.
+        - Click Review on a pending (or any) application to open the review
+          modal:
+            * Read the company details, products/services and website.
+            * View the uploaded supporting documents (PDF / DOC / DOCX / TXT /
+              images). Click a document to open it - files are served from
+              the server's /uploads/ folder. If the exhibitor attached none,
+              the documents section is simply omitted.
+            * Optional "Note to exhibitor" text.
+            * Choose Approve or Reject.
+        - Approving triggers a confetti celebration on the organizer screen,
+          a toast, updates the list instantly and sends the exhibitor a
+          real-time notification ("Your application for <expo> was approved.
+          You can now select a booth.") with a link to their dashboard.
+        - Rejecting sends a notification with your note.
+
+    7.3.4 Schedule tab (sessions & speakers)
+        - Lists all sessions of the expo sorted by start time with speaker,
+          topic, stage/location, start & end time, capacity and registration
+          count.
+        - "Add session" opens the session form: Session title, Description,
+          Speaker, Speaker title / company, Topic, Location, Start time,
+          End time, Capacity (0 = unlimited).
+        - Edit or delete any session from its row. Changes appear immediately
+          for attendees (and their My Schedule updates).
+
+    7.3.5 Analytics tab
+        - KPI cards: Registrations, Approved exhibitors, Booth occupancy,
+          Booth views.
+        - Session popularity chart/list (registrations per session).
+        - Booth status breakdown (available / reserved / allocated) and booth
+          traffic (unique profile views recorded via BoothView).
+
+7.4 Users page - /app/users (Organizer only)
+    - Header: "Platform users - Organizers, exhibitors and attendees
+      registered on EventSphere."
+    - Stat cards at the top:
+        * Total accounts  - all registered users
+        * Email verified  - accounts that can log in
+        * Awaiting verification - accounts that signed up but never clicked
+          their verification email
+        * Blocked         - accounts currently prevented from logging in
+    - Filters: "Search users" (name, email or company), "Role" (All roles /
+      Organizer / Exhibitor / Attendee) and "Account status" (All / Verified /
+      Unverified / Blocked).
+    - Table columns: User (avatar, name, email + verification/blocked badges),
+      Role, Company, Phone, Joined date, Last activity/login state, Actions.
+    - Row states: "Waiting for email verification", "Has not logged in yet",
+      "Cannot log in" for blocked users, or the last login time.
+    - Actions (icons with tooltips):
+        * Message user    -> opens a real-time chat with that user.
+        * Resend verification email (unverified accounts) -> sends a fresh
+          verification link (60-second cooldown applies); a toast confirms.
+        * Manually verify account (unverified accounts) -> confirms, marks the
+          account verified, clears the token and notifies the user. Useful
+          when a user cannot receive email.
+        * Block account / Unblock account -> confirmation; blocking prevents
+          login (403 ACCOUNT_BLOCKED), kills existing sessions on the next
+          request and notifies the user. Organizer accounts cannot be blocked.
+        * Delete user -> confirmation; removes the non-admin user and cascades
+          their applications, bookings, bookmarks, messages, notifications,
+          feedback and booth views, and releases booths they held. Organizer
+          accounts cannot be deleted.
+    - The list refreshes automatically in real time when accounts change
+      (new signups, verifications, blocks).
+
+7.5 Feedback inbox - /app/feedback (Organizer view)
+    - Header: "Feedback & support" with the summary "<total> submissions ·
+      <n> open" and an "All statuses" filter dropdown (Open, In progress,
+      Resolved) on the right.
+    - Each feedback card shows the author, type (suggestion / issue /
+      question), subject, message, related expo (if any), date, current status
+      and any existing reply.
+    - Click "Respond" on a card to open the "Respond - <subject>" modal:
+        * Review the user's message.
+        * Choose the Status (Open / In progress / Resolved).
+        * Write a "Reply to user".
+        * Click "Save response".
+    - When status is set to Resolved, the author instantly receives a
+      "Feedback resolved" notification containing your reply (clicking it
+      opens their Feedback page), and sees your reply on their feedback card.
+
+================================================================================
+8. EXHIBITOR GUIDE
+================================================================================
+Log in with asad@optixtech.pk / Exhibitor@123 (or hira@medixa.pk).
+Sidebar: Dashboard | Browse Expos | My Profile | Messages | Feedback.
+
+8.1 Exhibitor Dashboard (hub) - /app
+    - Header: "Welcome, <first name> 👋" with subtitle "<Company> ·
+      Exhibitor portal" and a "Find expos" button.
+    - KPI cards: Applications (total submitted), Approved, Pending review,
+      Booths assigned.
+    - "My booths" panel: cards for every booth allocated/reserved to your
+      company (booth number, hall, expo, size, price, status badge). Use the
+      Edit (pencil) button to open the booth details editor:
+        * Booth description
+        * Products showcased (comma separated)
+        * Staff / team members
+      Save to update what attendees see on the floor plan and booth details.
+      You can also Release a booth from here if needed.
+    - Company profile summary card (name, category, uploaded logo/avatar,
+      description, products, website, stats).
+    - "My applications" list: every expo you applied to with status badge
+      (Pending / Approved / Rejected), organizer note, booth (if allocated),
+      uploaded documents and actions (View expo, Withdraw a pending
+      application).
+
+8.2 Browse Expos & Apply to exhibit - /app/expos
+    - Same browse experience as attendees: search + status filter, expo cards
+      with cover images. Open an expo to see its detail page (/app/expos/:id).
+    - On an expo's page, exhibitors see:
+        * "Apply to exhibit" button (if you have not applied yet), or
+        * status buttons/badges: "Application pending" (with Withdraw),
+          "Application approved", "Application not approved" (with the
+          organizer's note if rejected).
+    - Application form fields:
+        * Company name (pre-filled from your profile)
+        * About your company
+        * Products / services to showcase
+        * Website
+        * Supporting documents - use the upload box to attach up to 8 files
+          (PDF, DOC, DOCX, TXT, JPG, PNG, WEBP, GIF; up to 8 MB each). Each
+          selected file is uploaded immediately to the server with a progress
+          state and listed with its size; use the remove (x) button to delete
+          one before submitting.
+      Submit the form.
+    - After submitting: application status becomes Pending; you cannot apply
+      twice to the same expo; the organizer receives a real-time notification
+      and the application (with your documents) appears in their Applications
+      tab.
+    - Wait for the organizer to approve. You receive a notification when a
+      decision is made. You can withdraw while it is Pending (from the
+      Dashboard or the expo page).
+
+8.3 Floor plan tab - Reserve / Release a booth - /app/expos/:id
+    - Open the expo -> "Floor plan" tab.
+    - The interactive floor plan shows booths coloured by status.
+    - Once your application for that expo is APPROVED, click any AVAILABLE
+      booth and choose "Reserve booth" (a confirmation modal shows booth
+      details: number, hall, size, price).
+    - Reserve confirms with a toast + confetti celebration, the booth turns
+      Reserved/Allocated to your company, and the organizer gets a real-time
+      "Booth reserved" notification (clicking it opens this expo's floor
+      plan).
+    - To give up a booth: select your booth and click "Release booth" (or
+      release from your Dashboard). The booth becomes Available again.
+    - Rules: you can only reserve an available booth, only one booth per expo
+      application, and only after approval. If you are not approved yet and
+      try to reserve, the UI/API explains that an approved application is
+      required.
+
+8.4 My Profile - /app/profile
+    - Header: "Company profile - This information is shown to attendees in
+      the exhibitor directory."
+    - Profile form:
+        * Contact person, Phone
+        * Company name, Category
+        * Company logo - drag & drop or click the image upload box (JPG, PNG,
+          WEBP or GIF up to 3 MB) with live preview and Change/Remove
+          buttons. You can also click "Use an image URL" to paste an https
+          image link or an uploaded /uploads/... path. Leave empty to use the
+          initials avatar.
+        * Company description
+        * Products / services (comma separated)
+        * Website
+      Click Save changes. Changes appear immediately in the attendee
+      Exhibitors directory and your profile.
+    - Email status: a badge shows whether your account email is "Verified"
+      (with a hint that no action is needed) or still pending verification.
+    - Change password card: Current password, New password, Confirm new
+      password -> Update password. Password rules apply (8+ chars, letter,
+      number; new password must differ from the old one). After success a
+      confirmation email is sent and your current session stays signed in.
+
+8.5 Editing booth details
+    - From the Dashboard "My booths" panel click the edit icon on a booth.
+    - Update booth description, products showcased and staff, then Save.
+    - These details are shown to attendees when they open your booth on the
+      floor plan and on your exhibitor profile.
+
+================================================================================
+9. ATTENDEE GUIDE
+================================================================================
+Log in with areeba.nadeem@gmail.com / Attendee@123 (or danish.iqbal92@outlook.com).
+Sidebar: Dashboard | Browse Expos | Exhibitors | My Schedule | Messages |
+Feedback.
+
+9.1 Attendee Dashboard - /app
+    - Greeting header ("Good morning/afternoon/evening, <first name> 👋") with
+      the subtitle "Here's what's happening with your expos and sessions." and
+      a "Browse expos" button.
+    - KPI cards: My expos, Sessions booked, Bookmarks, Upcoming sessions.
+    - "Next on your schedule" card: your next booked sessions (up to 4) with
+      date/time, location, speaker and expo; a "View all" link goes to My
+      Schedule; friendly empty state if nothing is booked.
+    - "My expo registrations": cards for expos you registered for with quick
+      actions to open the expo or cancel registration.
+    - "Recommended for you": published/ongoing expos you haven't registered
+      for yet (up to 3).
+
+9.2 Browse Expos & Expo Detail - /app/expos
+    - Search expos by title/theme/location, filter by status (All, Published,
+      Ongoing, Completed). Each card shows its cover image, title, dates,
+      location, status badge and stats.
+    - Click an expo to open its detail page (/app/expos/:id):
+        * Cover photo header with title, theme, dates, venue, status badge and
+          organizer info; stat cards for Exhibitors, Registrations, Sessions.
+        * Action buttons: "Register for expo" (or "Cancel registration" if
+          already registered). If registration is closed you see a clear
+          notice instead of a misleading enabled button.
+        * If the expo is not active (Draft / Completed / Cancelled), a banner
+          explains that session booking is closed for this expo; you can
+          still browse the schedule and bookmark sessions.
+        * Four tabs:
+            - Overview: "About this expo" description, three stat cards
+              (Exhibitors, Registrations, Sessions), an "Event details" card
+              (dates, location, theme, status) and an "Organizer" card.
+            - Exhibitors: searchable list (company, category or product) of
+              companies exhibiting at this expo with booth badge, description,
+              product tags and a "View profile" link.
+            - Floor plan: interactive colour-coded booth map. Click a booth to
+              see its number, hall, size, price, holder company, description,
+              products and staff.
+            - Schedule: all sessions grouped by day (see 9.4).
+
+9.3 Registering for an expo
+    1. Open Browse Expos and click an expo (Published or Ongoing, with
+       registration open). Draft, Completed and Cancelled expos cannot be
+       registered for, and registration must not be closed.
+    2. Click "Register for expo".
+    3. A toast confirms "You are registered for this expo" and confetti bursts
+       on screen. The button switches to "Cancel registration".
+       (Clicking register twice is safe - the server treats it as the same
+       registration.)
+    4. Registered expos appear on your Dashboard under "My expo registrations".
+    5. To cancel: click "Cancel registration" and confirm. Bookings for that
+       expo's sessions are also removed (as warned in the dialog).
+
+9.4 Schedule tab - Book sessions & Bookmark
+    - Sessions are grouped by date with time, title, speaker (+ title),
+      topic, location and registration count / capacity.
+    - Badges you may see on a session: "Booked" (green), "Bookmarked"
+      (violet), "Full" (red) and "Ended" (grey).
+    - Session booking rules (enforced in the UI AND by the API):
+        * You must be REGISTERED for this expo first. If you are not, a
+          prompt says "Register for this expo to unlock session booking" with
+          a "Register for expo" shortcut, and the Book button is disabled with
+          the reason "Register for this expo first to book sessions".
+        * The expo must be active (Published or Ongoing). Otherwise booking is
+          closed with the reason "Booking is closed - this expo is <status>".
+        * The session must not have ended. Ended sessions show the "Ended"
+          badge and the disabled reason "This session has already ended".
+        * The session must have free capacity. Full sessions show "Full" and
+          the disabled reason "This session is full" (unless you already hold
+          a booking, in which case you can cancel it).
+    - Actions per session:
+        * "Book" - books your seat when allowed (confetti + toast "Session
+          booked successfully").
+        * "Booked" / "Cancel" - cancel an existing booking (toast "Session
+          booking cancelled").
+        * Bookmark icon - save a session to your bookmarks to decide later
+          (works without expo registration; saved sessions appear under the
+          Bookmarks tab in My Schedule and can be removed there). Toast
+          "Session bookmarked" / "Bookmark removed".
+    - Session statuses update instantly; your bookings and bookmarks appear in
+      My Schedule.
+
+9.5 My Schedule - calendar export (.ics) - /app/schedule
+    - Two tabs: "Booked sessions" (count) and "Bookmarks" (count).
+    - Each booked session card shows a status badge (Upcoming or Past), the
+      title, description, date, time, location, speaker and a link to the
+      expo.
+    - Per upcoming session: "Add to calendar" button - downloads a standard
+      .ics file for that session (with a 30-minute reminder alarm). Open the
+      downloaded file to add it to Google Calendar, Apple Calendar, Outlook or
+      your phone's calendar app. Past sessions only show the Cancel button.
+    - Header actions: "Export all (.ics)" - downloads a single
+      eventsphere-my-schedule.ics file containing all upcoming booked sessions
+      (shows only when you have upcoming bookings). Also "Find more sessions"
+      shortcut to Browse Expos.
+    - "Cancel" removes a booked session directly from My Schedule.
+    - Bookmarks tab lists saved sessions with a "Remove" button and a link
+      back to the expo.
+
+9.6 Exhibitors directory & Exhibitor profile
+    - /app/exhibitors - "Exhibitor directory - Discover brands, products and
+      services - and connect with them directly."
+        * Search box (company, product, category) + Expo filter + Category
+          filter.
+        * Each exhibitor card: uploaded logo or initials avatar, company name,
+          category, contact person, description snippet, products/services
+          tags, active expos and "View profile" / "Message" actions.
+    - /app/exhibitors/:id - Exhibitor profile:
+        * Company header with logo, category, stats, website link and
+          "Message" button.
+        * About the company, Products & services tags, Expo participation
+          (which expos, booth number/hall if allocated), Contact information
+          (email/phone are shown only to signed-in users - visitors who are
+          not logged in do not receive them from the API), and a "Want to
+          meet?" call-to-action card with Message button.
+        * Opening the profile records a unique booth view for analytics.
+
+9.7 Messaging exhibitors
+    - From an exhibitor profile / card click "Message" -> opens
+      /app/messages?to=<exhibitorUserId> with the chat selected.
+    - Type your message and press Enter / Send. Replies arrive in real time
+      (toast + bell notification + unread badges). Your sent message shows a
+      single tick; when the exhibitor opens the chat it turns into a blue
+      double tick ("Read").
+    - You can also start chats with organizers or other attendees from
+      Messages -> "+ New chat" (verified, active accounts only).
+
+================================================================================
+10. COMPLETE WALKTHROUGH (SUGGESTED SCRIPT FOR PRESENTATION)
+================================================================================
+Follow this order to show every feature in about 10-12 minutes. Use two or
+three browser windows (e.g. one normal + one incognito) for the real-time and
+verification parts.
+
+Step 0 - Setup (before the presentation)
+    In server/: npm run seed   (fresh sample data)   then   npm run backup
+    Clear old HTML email copies if you like: delete files in
+    server/emails-outbox/ (the folder is recreated automatically).
+
+Step 1 - Public landing (logged out)
+    Open http://localhost:5173 -> point out the EventSphere logo + favicon
+    (browser tab), hero slideshow, stats count-up, live countdown to TechFest
+    Karachi, scroll-reveal animations, gallery hover and Back-to-top button.
+    Note that Upcoming expos lists TechFest Karachi, Lahore Health & Care Expo
+    and Auto & Mobility Expo (the completed AgriFresh Expo and the draft
+    Startup Chowk are not shown).
+
+Step 2 - Sign up + email verification (new account)
+    Click "Sign up" -> Attendee -> fill the form with a new email (password:
+    8+ chars with letter + number) -> Create account.
+    Show the "Check your inbox to verify your email" screen (no auto-login).
+    Open a login attempt in another tab to show the "Please verify your email
+    address before logging in." error -> back on the pending screen click
+    "View sent email" (branded HTML email with logo and button) -> optionally
+    open server/emails-outbox/ to show the saved .html file -> click "Verify
+    email now" -> "Email verified!" -> "Go to my dashboard".
+    Note: the new account is signed in and has a welcome notification + email.
+
+Step 3 - Organizer creates an expo (Organizer window)
+    Login as Organizer (admin@eventsphere.com / Admin@123) -> Dashboard:
+    switch 7/30/90/365-day range, click "Export CSV" -> Expos -> "Create expo"
+    -> fill details (e.g., "Tech Futures Expo 2027", Karachi, dates next
+    month, upload a cover image) -> Create -> the Expo Workspace opens.
+    Overview tab -> set Status Published -> Save changes.
+
+Step 4 - Floor plan
+    Floor plan tab -> Generate booth grid (Rows 2, Cols 3, Hall A) -> Generate
+    -> click a booth -> edit price/size -> Save.
+    Tip: open TechFest Karachi -> Floor plan first to show the seeded layout
+    (A-01 allocated to Optix Technologies, eleven booths available).
+
+Step 5 - Users page: verification & account controls
+    Users -> show the four stat cards (19 total, 19 verified, 0 awaiting,
+    0 blocked) and filters (All / Verified / Unverified / Blocked). Find the
+    newly signed-up user -> show "Waiting for email verification" state;
+    mention Resend / Manually verify / Block / Delete (blocking cannot be
+    applied to organizers). The seeded list shows back-dated join dates and
+    last-login times, including Mehwish Qadir ("Has not logged in yet").
+
+Step 6 - Exhibitor applies with documents (Exhibitor window)
+    Login as Kamran (kamran@skillbridge.pk / Exhibitor@123) -> Browse Expos
+    -> open the new "Tech Futures Expo 2027" if published (or Auto & Mobility
+    Expo, where SkillBridge has not applied yet) -> "Apply to exhibit" -> fill
+    company details -> attach a PDF/TXT document using the upload box ->
+    Submit. In the Organizer window, watch it appear in real time in
+    Applications.
+
+Step 7 - Organizer reviews the application
+    Applications tab -> Review -> open the uploaded document -> write a note
+    -> Approve -> confetti + toast. In Kamran's window a "Your application was
+    approved" toast + bell notification appears instantly; click it to jump to
+    the Exhibitor Dashboard.
+
+Step 8 - Exhibitor reserves a booth
+    As Kamran: open the same expo -> Floor plan tab -> click an Available
+    booth -> Reserve booth -> confetti + toast; booth becomes Reserved /
+    Allocated to SkillBridge. Review "Release booth" too (then reserve again
+    if you want to keep it for the walkthrough). Organizer receives a
+    real-time notification.
+
+Step 9 - Organizer manages the schedule
+    Schedule tab -> Add session (title, speaker, stage, times, capacity) ->
+    Save. (TechFest already has four seeded sessions; Lahore Health & Care and
+    Auto & Mobility have four each, AgriFresh has three.)
+
+Step 10 - Attendee registers & books (Attendee window)
+    Login as Areeba (areeba.nadeem@gmail.com / Attendee@123) -> Browse Expos
+    -> open Auto & Mobility Expo (Areeba is not registered for it yet). In the
+    Schedule tab, point out that Book is disabled with "Register for this expo
+    first to book sessions" -> Register for expo -> confetti -> back in
+    Schedule, Book a session -> confetti -> bookmark another session. Open
+    TechFest Karachi to show the seeded "Booked" / "Bookmarked" states on
+    Areeba's sessions.
+
+Step 11 - My Schedule & calendar export
+    My Schedule -> click "Add to calendar" on a session (downloads .ics) and
+    "Export all (.ics)" -> open the downloaded file to preview calendar
+    entries.
+
+Step 12 - Real-time messaging & read receipts
+    As Areeba: Exhibitors -> open Optix Technologies -> Message -> send a
+    message. In the Exhibitor window (Asad): toast + bell badge + Messages
+    badge increment instantly; open the bell dropdown -> click "New message"
+    -> the chat opens with Areeba's message (the seeded thread already has
+    four messages). Reply -> Areeba sees it instantly and the tick on
+    Areeba's message becomes double "Read" when Asad opens the chat. Also show
+    "+ New chat" -> "New conversation" directory search (only verified,
+    active users are listed).
+
+Step 13 - Notifications (persisted)
+    In the header bell: unread dots, click an item (navigates), delete one
+    with its icon, "Mark all read", "Clear all" (or refresh to reload from
+    the server). Refresh the whole page to prove notifications persist from
+    the database, not the browser.
+
+Step 14 - Feedback
+    As Areeba: Feedback -> submit a Suggestion/Issue/Question. As Organizer:
+    Feedback -> Respond -> write a reply and set status Resolved -> Save.
+    Areeba instantly gets a "Feedback resolved" notification; clicking it
+    opens the Feedback page showing the reply.
+
+Step 15 - Forgot / reset password
+    Log out (or use the incognito window) -> Login -> "Forgot password?" ->
+    enter hassan.raza21@gmail.com -> show "View sent email" and the dev "Open
+    reset page" -> set a new password (meet the checklist) -> "Password reset
+    complete" -> log in with the new password. (Re-run `npm run seed` +
+    `npm run backup` afterwards to restore the original password.)
+
+Step 16 - Exhibitor profile, logo upload & password change
+    Login as Asad -> My Profile -> upload a company logo (JPG/PNG/WEBP/GIF up
+    to 3 MB) with live preview -> Save -> open the attendee Exhibitors
+    directory to see the logo. Show the "Verified" email badge and the Change
+    password card (optional: change password -> confirmation email is saved).
+
+Step 17 - Guide modal, analytics & mobile view
+    Click "Guide" in the header -> switch Organizer / Exhibitor / Attendee
+    tabs (own role marked "YOU") -> "Got it". As Organizer: Dashboard charts +
+    CSV export and each expo's Analytics tab. Resize the window narrow to
+    show the mobile drawer, mobile header and non-wrapping buttons.
+
+================================================================================
+11. ADVANCED & INTERACTIVE FEATURES (WHAT MAKES THE APP FEEL ALIVE)
+================================================================================
+  - Email verification gate: signup creates an unverified account; login is
+    refused (EMAIL_NOT_VERIFIED) until the emailed 24-hour link is opened.
+    Resend has a 60-second cooldown and never reveals whether an email is
+    registered.
+  - Real transactional emails via Nodemailer: branded responsive HTML + text
+    fallback, inline CID company logo, verify / welcome / reset / password-
+    changed templates. Real SMTP in production; Ethereal test inbox + local
+    HTML outbox (server/emails-outbox/) + dev shortcut links in development.
+  - Single-use 15-minute password reset tokens, confirmation emails after any
+    password change, and invalidation of older sessions (passwordChangedAt).
+  - Secure cookie sessions: JWT in an httpOnly cookie (not localStorage),
+    Secure + SameSite=None in production, SameSite=Lax in development; Axios
+    and Socket.IO send it automatically with credentials.
+  - Custom EventSphere brand identity: handcrafted gradient SVG logo + PNG
+    favicon/apple-touch, shown in the navbar, footer, auth pages, workspace
+    sidebar, mobile header, guide modal, notification empty state and inside
+    every email.
+  - Hero background slideshow with auto-play (5.5s), smooth cross-fade/zoom
+    and clickable dot indicators.
+  - Live countdown timer to the next upcoming expo (days/hours/minutes/seconds).
+  - Animated CountUp statistics in the hero (numbers animate from 0).
+  - Scroll-reveal animations across landing sections (IntersectionObserver,
+    staggered delays); respects "reduce motion" accessibility settings.
+  - Floating Back-to-top button that appears after scrolling.
+  - Pulsing live indicator in the announcement bar.
+  - Server-persisted Notification Center: unread badge, refresh, click-to-
+    navigate deep links, mark one/all read, delete one, clear all - stored in
+    MongoDB so it survives refresh, re-login and other devices.
+  - Guided onboarding: role-aware "How to use EventSphere" quick-start modal
+    with role tabs, accessible from the header/sidebar on any workspace page.
+  - Session calendar export: download any upcoming booked session or all of
+    them as standard .ics files with a built-in reminder alarm (works with
+    Google Calendar, Outlook, Apple Calendar and phones).
+  - Real-time 1-to-1 chat: paginated conversations, "Load older messages"
+    history paging, verified-user "New conversation" directory picker, live
+    delivery, unread counters on sidebar and bell, and live read receipts
+    (single tick Sent -> double tick Read).
+  - Real file uploads through Multer: expo cover images and company logos
+    (max 3 MB) plus application supporting documents (max 8 MB each) stored in
+    server/uploads/ and served from /uploads/...; client-side previews,
+    progress states, removal and ownership-checked deletion.
+  - Organizer analytics with 7/30/90/365-day ranges, CSV export and a
+    verification-status hint; admin user management with stat cards, search,
+    role/status filters, resend verification, manual verify, block/unblock
+    and cascade delete.
+  - Smart session booking gating: registered-for-expo, active-expo, not-ended
+    and capacity rules enforced in the API and explained on disabled buttons.
+  - Confetti celebrations for successful session bookings, expo registrations,
+    booth reservations and application approvals (respects reduced-motion).
+  - Toast notifications for every action and live event.
+  - Deep-link notifications: each notification can carry a "link" so clicking
+    it takes you straight to the relevant expo workspace, dashboard, chat, or
+    feedback page.
+  - Interactive colour-coded floor plans, Recharts analytics, responsive
+    sidebar drawer on mobile, and polished accessible UI components (modals
+    via portals, tabs, badges, skeleton/loading/empty states).
+
+================================================================================
+12. STATUS & BADGE REFERENCE
+================================================================================
+  Account       : Verified (emerald) | Unverified / Pending (amber) |
+                  Blocked (rose - cannot log in)
+  Expo status   : Draft (grey) | Published (indigo/blue) | Ongoing (emerald)
+                  | Completed (slate) | Cancelled (rose)
+  Application   : Pending (amber) | Approved (emerald) | Rejected (rose)
+  Booth status  : Available | Reserved | Allocated
+  Session       : Booked | Bookmarked | Full | Ended | Open (capacity left)
+  Feedback      : Open | In Progress | Resolved
+  Messages      : Unread count badges on sidebar and list; single tick = Sent,
+                  double blue tick = Read
+  Notifications : Unread rose badge on bell, violet dot + indigo tint on
+                  unread rows (latest 50, persisted)
+
+================================================================================
+13. TIPS & TROUBLESHOOTING
+================================================================================
+  Problem                                   What to do
+  ----------------------------------------  ------------------------------------
+  Port 5000 API not reachable / network     Start the backend: cd server &&
+  error in the browser                      npm run dev (must run on port 5000)
+  Blank page / API errors in console        Start the frontend: cd client &&
+                                            npm run dev (port 5173)
+  "Invalid credentials" on a seeded login    Run "npm run seed" in server/ to
+                                            reset the seeded accounts/data
+  "Please verify your email address         Open the verification link from
+  before logging in."                       your email. In development use the
+                                            "Verify email now" button on the
+                                            signup screen, or "Resend
+                                            verification email" on the Login
+                                            page (60s cooldown). As organizer,
+                                            Users -> Verify also works.
+  Account blocked message on login          An organizer blocked the account
+                                            (Users -> Block account). Ask them
+                                            to Unblock it.
+  No email arrives in a real inbox          Development uses an Ethereal test
+                                            inbox, NOT real delivery. Use "View
+                                            sent email" or open the HTML file
+                                            in server/emails-outbox/. For real
+                                            inboxes configure SMTP_* in
+                                            server/.env and restart backend
+                                            (see Setup Guide section 14).
+  "Open reset page" / dev buttons missing   NODE_ENV=production hides dev
+                                            links by design. Use development
+                                            mode locally, or read the real
+                                            email in production.
+  Reset / verification link invalid or      Links are single-use and expire
+  expired                                   (reset 15 min, verification 24 h).
+                                            Request a fresh link.
+  Forgot password shows the same message    That is intentional - it never
+  for unknown emails                        reveals which emails are registered.
+  Empty dashboards / no expos               Run "npm run seed" in server/
+  MongoDB connection error                  Make sure MongoDB is running locally
+                                            on 127.0.0.1:27017 (or fix Atlas URI)
+  "Too many requests" (429)                 Rate limits protect auth: 25 failed
+                                            logins / 15 min, 40 email requests /
+                                            15 min. Wait a few minutes or
+                                            restart the backend locally.
+  Upload fails                               Images: JPG/PNG/WEBP/GIF up to 3 MB.
+                                            Documents: PDF/DOC/TXT/images up to
+                                            8 MB each (max 8). Make sure
+                                            server/uploads/ is writable.
+  Uploaded image link broken                Check SERVER_URL in server/.env
+                                            (e.g. http://localhost:5000) and
+                                            re-upload if uploads were deleted.
+  Booth Reserve disabled / error            Your application for that expo must
+                                            be Approved first, and the booth must
+                                            be Available.
+  Can't see an expo as attendee             The expo must be Published (or
+                                            Ongoing), not Draft
+  Book button disabled on a session         You need to be registered for that
+                                            expo; the expo must be active; the
+                                            session must not be ended or full.
+                                            Hover/read the reason shown.
+  No countdown shown in banner              The next expo start date has passed
+                                            or no published upcoming expo exists
+  Bell list looks out of date               Click the refresh icon in the bell
+                                            dropdown; notifications persist in
+                                            the database (latest 50).
+  Calendar file doesn't open                Open the downloaded .ics with
+                                            Google Calendar / Outlook / Apple
+                                            Calendar (double-click on desktop)
+  I'm logged out after changing password    Changing/resetting a password
+                                            invalidates older sessions for
+                                            security; log in again with the new
+                                            password.
+  Login lost after refresh on a hosted site Production cookies require HTTPS on
+                                            both frontend and backend (see
+                                            Setup Guide section 15).
+  Need the quick instructions in-app        Click "Guide" in the topbar (or
+                                            "User Guide" in the sidebar)
+  Reset everything to the clean seeded     cd server -> npm run restore
+  state                                     (or npm run seed then npm run backup);
+                                            optionally empty server/uploads/
+                                            and server/emails-outbox/
+
+================================================================================
+14. FINAL CHECKLIST
+================================================================================
+  [ ] Landing page opens at "/" with the EventSphere logo + favicon, slideshow,
+      countdown, animated stats, scroll reveals, gallery hover and Back-to-
+      top; Login/Sign up visible when logged out, Dashboard when logged in.
+  [ ] Sign up a new attendee: pending "Check your inbox" screen appears (no
+      auto-login), dev "Verify email now" + "View sent email" work, email HTML
+      exists in server/emails-outbox/.
+  [ ] Unverified login is blocked with the verification message + Resend
+      button; resend respects the 60-second cooldown.
+  [ ] Verification page shows "Email verified!", signs the user in, stores a
+      welcome notification and sends the welcome email; "Go to my dashboard"
+      opens /app.
+  [ ] Forgot password -> dev "Open reset page" -> reset form rules -> success
+      -> login with the new password; confirmation email saved.
+  [ ] Seeded logins work for Organizer (admin@eventsphere.com), Exhibitor
+      (asad@optixtech.pk) and Attendee (areeba.nadeem@gmail.com); Login page
+      shows no demo cards or pre-filled credentials.
+  [ ] Organizer Dashboard: 7/30/90/365 ranges update the chart, Export CSV
+      downloads, unverified hint updates; Expos list shows 5 expos.
+  [ ] Organizer creates/edits/publishes an expo (cover image upload) and sees
+      it in lists.
+  [ ] Organizer generates a booth grid, edits a booth, assigns an approved
+      exhibitor, releases a booth.
+  [ ] Exhibitor (approved) reserves a booth (confetti + toast), sees it on the
+      Dashboard and can edit booth details.
+  [ ] Exhibitor submits an application with an uploaded document; Organizer
+      sees it live, opens the document and Approves/Rejects with a note;
+      Exhibitor receives a live notification (bell badge + toast).
+  [ ] Organizer adds/edits/deletes a session.
+  [ ] Attendee registers for an expo (confetti); unregistered/ended/full
+      session states show disabled buttons with clear reasons; books a
+      session (confetti), bookmarks a session, cancels a booking.
+  [ ] My Schedule shows booked sessions; "Add to calendar" and "Export all
+      (.ics)" download valid .ics files.
+  [ ] Exhibitor directory search/filters work; Exhibitor profile opens with
+      uploaded logo and contact info (only for signed-in users); "Message"
+      starts a chat.
+  [ ] Messages: paginated conversations, "Load older messages", "+ New chat"
+      directory picker (verified users only), live send/receive, single ->
+      double tick read receipts, unread badges.
+  [ ] Users page: stat cards, search/filters, Resend verification, Manually
+      verify, Block/Unblock (blocked user cannot log in), Delete user;
+      organizer rows have no block/delete actions.
+  [ ] Feedback submitted by attendee; Organizer replies + resolves; attendee
+      gets "Feedback resolved" notification linking to Feedback page.
+  [ ] Notification Center: unread badge, refresh, click item, delete one, mark
+      all read, clear all; survives page refresh (server-persisted).
+  [ ] Guide modal opens from header/sidebar; role tabs Organizer / Exhibitor /
+      Attendee work; "YOU" badge matches logged-in role; closes with Got it.
+  [ ] Exhibitor My Profile: logo upload preview + save, email status badge,
+      change password (confirmation email saved).
+  [ ] Organizer Dashboard charts + per-expo Analytics show live numbers.
+  [ ] Mobile view (narrow window): drawer sidebar, mobile header with bell,
+      guide icon and avatar, non-wrapping nav buttons, chat list <-> panel.
+
+================================================================================
+15. PROJECT STRUCTURE & USEFUL COMMANDS
+================================================================================
+  sh ep/
+    client/                    React + Vite frontend
+      public/
+        logo.svg, logo.png     EventSphere brand mark (favicon / touch icon)
+        images/                Bundled hero, banner, gallery and CTA photos
+      index.html               Favicon + app shell
+      src/
+        api/client.js          Axios instance (cookies), upload helpers,
+                               downloadFile, API/Socket URLs
+        components/            Layout, ui kit, FloorPlan, ExpoCard, Motion
+                               (Reveal/CountUp), BackToTop, NotificationCenter,
+                               GuideModal, PublicNavbar, ProtectedRoute,
+                               Logo, UploadField (ImageUpload/DocumentUpload)
+        context/               AuthContext (cookie session, verify/reset,
+                               server notifications, socket events),
+                               ToastContext
+        hooks/useRefresh.js    Re-fetch data on real-time change events
+        pages/
+          admin/               Dashboard, Expos, ExpoManage, Users
+          attendee/            Dashboard, BrowseExpos, ExpoDetail, Exhibitors,
+                               ExhibitorDetail, MySchedule
+          exhibitor/           Dashboard, Profile
+          shared/              Messages, Feedback
+          Landing, Login, Register, VerifyEmail, ForgotPassword,
+          ResetPassword, NotFound
+        utils/                 format.js, calendar.js (.ics), confetti.js
+    server/                    Express + MongoDB REST API + Socket.IO
+      src/
+        assets/logo.png        Inline logo for transactional emails
+        controllers/           auth, expo, booth, application, session,
+                               registration, exhibitor, message, feedback,
+                               analytics, user, notification, upload
+        middleware/            auth (cookie + Bearer, protect, authorize,
+                               optionalAuth), error, rateLimit, upload,
+                               validate (Zod)
+        models/                User, Expo, Booth, BoothView,
+                               ExhibitorApplication, Session, Registration,
+                               Bookmark, Message, Feedback, Notification
+        routes/                /api/* route definitions (13 modules + index)
+        utils/                 asyncHandler, email (Nodemailer + templates),
+                               expoStatus, generateToken, notify (Socket.IO +
+                               persisted notifications)
+        backup.js, seed.js, server.js
+      uploads/                 Runtime uploads (created automatically)
+      emails-outbox/           Development email HTML copies (auto-created)
+    database/
+      eventsphere-backup/      JSON backup of the clean seeded database
+                               (11 collections + manifest, 230 documents)
+    EventSphere-User-Guide.txt        This user guide
+    EventSphere-Run-Setup-Guide.txt   Installation + email/SMTP + deployment
+    PROJECT-FILES.txt                 Index of every project file
+    README.md                         Technical docs + API reference
+
+Useful commands (run inside the named folder):
+  server/  npm run seed      Rebuild the seeded database from scratch
+  server/  npm run backup    Export current database -> database/eventsphere-backup
+  server/  npm run restore   Restore database from that backup
+  server/  npm run dev       Start API + Socket.IO (nodemon)
+  server/  npm start         Start API + Socket.IO (node)
+  client/  npm run dev       Start Vite dev server (http://localhost:5173)
+  client/  npm run build     Production build -> client/dist
+
+================================================================================
+                       END OF EVENTSPHERE USER GUIDE
+================================================================================

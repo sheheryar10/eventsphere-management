@@ -1,0 +1,1113 @@
+================================================================================
+              EVENTSPHERE MANAGEMENT - HOW TO RUN THIS PROJECT
+                    Complete Step-by-Step Setup Guide
+             (Run it on any laptop / PC / another computer or server)
+================================================================================
+
+This guide explains, from zero, how to run the EventSphere Management project on
+another computer. Follow the steps in order and the app will be live at:
+    http://localhost:5173
+
+It also covers the upgraded account features: real email verification (no login
+before verifying), password reset emails, SMTP configuration, development test
+inbox + local outbox, file uploads, and the production security requirements.
+
+No prior experience with MERN is needed - just copy/paste the commands.
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+  1. What you need before starting
+  2. What is inside the project folder
+  3. Step 1 - Install Node.js
+  4. Step 2 - Install & start MongoDB
+  5. Step 3 - Get the project files on the new computer
+  6. Step 4 - Set up the BACKEND (server folder)
+  7. Step 5 - Set up the FRONTEND (client folder)
+  8. Step 6 - Login, verification & email checks
+  9. Running the project again next time (short version)
+ 10. Option B - Use MongoDB Atlas (cloud database, no local MongoDB install)
+ 11. Database commands (seed / backup / restore)
+ 12. Changing ports if 5000 or 5173 is already in use
+ 13. Access from another device on the same Wi-Fi (optional)
+ 14. Email delivery: development mode vs real SMTP (production)
+ 15. Production build & online deployment notes
+ 16. Troubleshooting - common errors & exact fixes
+ 17. Quick command cheat sheet
+ 18. Final checklist for the new computer
+ 19. Seeded login accounts
+
+================================================================================
+1. WHAT YOU NEED BEFORE STARTING
+================================================================================
+  [1] A computer with Windows 10/11, macOS or Linux.
+  [2] Node.js version 22 LTS (or 24 LTS). Do NOT use old Node 16/18 - the
+      frontend (Vite 8) requires Node 20.19+ or 22.12+.
+  [3] MongoDB (local database) - OR a free MongoDB Atlas cloud account.
+      Option A (recommended): install MongoDB Community Server locally.
+      Option B: use MongoDB Atlas (see section 10 - no install needed).
+  [4] The project ZIP file: EventSphere-Management-eProject.zip
+  [5] Internet connection the FIRST time only - to run `npm install`
+      (downloads the libraries into node_modules).
+  [6] About 15-20 minutes.
+
+  IMPORTANT:
+    - The ZIP does NOT contain `node_modules` (libraries). They are recreated
+      by `npm install` in both the `client` and `server` folders.
+    - Two terminals/command windows will be open while using the app:
+      one for the backend, one for the frontend. Keep both running.
+    - Email testing in development: you do NOT need a real mailbox. With SMTP
+      left blank, verification and reset emails go to a Nodemailer Ethereal
+      test inbox, are saved as HTML in `server/emails-outbox/`, and the dev UI
+      shows clickable "Verify email now" / "Open reset page" links.
+    - Real delivery to real inboxes (e.g. Gmail) requires SMTP settings in
+      `server/.env` - see section 14.
+
+================================================================================
+2. WHAT IS INSIDE THE PROJECT FOLDER
+================================================================================
+After extracting the ZIP you get a folder (for example `sh ep`) like this:
+
+    sh ep/
+    |-- client/                  <-- React frontend (runs on port 5173)
+    |   |-- src/                 <-- pages, components, contexts, utils
+    |   |-- public/
+    |   |   |-- logo.svg         <-- EventSphere brand mark (favicon + UI)
+    |   |   |-- logo.png         <-- PNG brand mark (apple-touch-icon)
+    |   |   `-- images/          <-- bundled hero, banner, gallery, CTA photos
+    |   |-- index.html           <-- favicon links + app shell
+    |   |-- package.json
+    |   |-- .env.example
+    |   `-- vite.config.js
+    |-- server/                  <-- Express + Socket.IO backend (port 5000)
+    |   |-- src/
+    |   |   |-- assets/logo.png  <-- inline logo used inside emails
+    |   |   |-- controllers/ middleware/ models/ routes/ utils/
+    |   |   |-- server.js, seed.js, backup.js, config/db.js
+    |   |-- package.json
+    |   |-- .env                 (already contains local development settings)
+    |   `-- .env.example
+    |-- database/
+    |   `-- eventsphere-backup/  <-- clean seeded database backup (JSON files)
+    |-- EventSphere-User-Guide.txt
+    |-- EventSphere-Run-Setup-Guide.txt   (this file)
+    |-- PROJECT-FILES.txt        <-- index of every project file
+    `-- README.md
+
+  Runtime folders (created automatically, NOT shipped in the ZIP):
+    - server/uploads/        your uploaded expo covers, company logos and
+                             exhibitor application documents. Created on the
+                             first upload.
+    - server/emails-outbox/  HTML copies of every email sent while SMTP is
+                             blank (development). Created on first email.
+
+  Keep the folders `client`, `server` and `database` together in the same root
+  folder. Do not rename or move `database` out - `server` looks for it in
+  `../database/eventsphere-backup`.
+
+  Paths with spaces are fine (like "sh ep"), but if any command shows errors,
+  wrap the path in double quotes:
+      cd "C:\Users\YourName\Desktop\sh ep"
+
+  NOTE: `server/.env` in the ZIP contains ONLY safe local development
+  defaults (localhost database, placeholder JWT secret, blank SMTP). Never
+  ship a real production `.env` with real secrets.
+
+================================================================================
+3. STEP 1 - INSTALL NODE.JS
+================================================================================
+  1. Go to https://nodejs.org
+  2. Download the LTS installer (Node.js 22.x or 24.x) for your OS.
+  3. Run the installer -> Next -> accept the license -> Next -> keep the
+     default options (make sure "Add to PATH" is enabled) -> Install.
+  4. IMPORTANT: Close ALL already-open terminal/command windows, then open a
+     new one so the PATH updates.
+  5. Verify installation:
+
+     On Windows (open "Command Prompt" or "PowerShell"):
+         node -v
+         npm -v
+
+     On macOS/Linux (open Terminal):
+         node -v
+         npm -v
+
+     You should see something like:
+         v22.x.x   (or v24.x.x)
+         10.x.x
+
+  If you see "node is not recognized" / "command not found":
+     - Reinstall Node.js and make sure "Add to PATH" is checked, then reopen
+       the terminal (or restart the computer).
+
+================================================================================
+4. STEP 2 - INSTALL & START MONGODB
+================================================================================
+The backend needs MongoDB running at: 127.0.0.1:27017
+
+--- Windows ---
+  1. Download "MongoDB Community Server" (MSI installer) from:
+        https://www.mongodb.com/try/download/community
+     Choose: current 8.x version, Platform Windows, Package MSI.
+  2. Run the MSI:
+        - Choose "Complete" setup.
+        - On "Service Configuration" keep:
+              Install MongoDB as a Service  [checked]
+              Service Name: MongoDB
+              Run service as Network Service user
+        - On "Install MongoDB Compass" you can keep it checked (a GUI tool to
+          view the database - optional).
+        - Click Install and finish.
+  3. The MongoDB service starts automatically. To verify, open a NEW terminal:
+
+        Get-Service MongoDB          (PowerShell)
+
+     You should see:
+        Status   Name     DisplayName
+        ------   ----     -----------
+        Running  MongoDB  MongoDB
+
+     If it is not Running, start it from an Administrator terminal:
+        net start MongoDB
+     or open "Services" (Win + R -> services.msc) -> find MongoDB -> Start.
+
+--- macOS (Homebrew) ---
+        brew tap mongodb/brew
+        brew install mongodb-community@8.0
+        brew services start mongodb-community@8.0
+        brew services list          (should show "started")
+
+--- Linux (Ubuntu/Debian) ---
+     Follow the official install steps for "MongoDB Community Edition" for
+     Ubuntu, then:
+        sudo systemctl start mongod
+        sudo systemctl status mongod
+
+--- Verify MongoDB is reachable (optional but recommended) ---
+     If `mongosh` is installed (Compass/MongoDB installs it on Windows), run:
+        mongosh --eval "db.runCommand({ ping: 1 })"
+     Expected output includes:  { ok: 1 }
+
+  NOTE: The default connection string used by this project is:
+        mongodb://127.0.0.1:27017/eventsphere
+  You do NOT need to create the `eventsphere` database manually - the seed
+  command (next steps) creates it automatically.
+
+================================================================================
+5. STEP 3 - GET THE PROJECT FILES ON THE NEW COMPUTER
+================================================================================
+  Method 1 - From the ZIP file (recommended):
+    1. Copy `EventSphere-Management-eProject.zip` to the new computer
+       (USB, Google Drive, email, etc.).
+    2. Right-click the ZIP -> "Extract All..." (Windows) or double-click (macOS).
+    3. Extract to a simple location, for example:
+           Windows:  C:\Users\YourName\Desktop\sh ep
+           macOS:    /Users/YourName/Desktop/sh ep
+    4. Open the extracted folder and confirm you can see `client`, `server`,
+       `database`, `README.md` etc. directly inside it.
+
+  Method 2 - From a folder / USB / Git:
+    1. Copy the whole project folder (you can skip `node_modules` and
+       `client/dist` to save space - they are rebuilt by `npm install` and
+       `npm run build`).
+    2. Place it anywhere, e.g. Desktop.
+
+  Tip: Avoid running the project from inside a ZIP preview or OneDrive synced
+  folder that is currently uploading - extract normally first.
+
+================================================================================
+6. STEP 4 - SET UP THE BACKEND (server folder)
+================================================================================
+Open a terminal and go into the `server` folder inside the project.
+
+  Windows example (PowerShell or Command Prompt):
+        cd "C:\Users\YourName\Desktop\sh ep\server"
+
+  macOS/Linux example:
+        cd ~/Desktop/sh\ ep/server
+
+  (Shortcut on Windows: open the `server` folder in File Explorer, click the
+   address bar, type `powershell` or `cmd`, press Enter.)
+
+6.1 Install backend libraries
+        npm install
+
+    Wait until it finishes (creates `server/node_modules`). Internet required.
+    You may see a few warnings - that is normal. Errors in red = problem
+    (see Troubleshooting section 16).
+
+6.2 Check the `.env` file (server settings)
+    The ZIP already includes `server/.env` with working local settings:
+
+        PORT=5000
+        MONGODB_URI=mongodb://127.0.0.1:27017/eventsphere
+        JWT_SECRET=eventsphere_super_secret_key_change_me_2026
+        JWT_EXPIRES_IN=7d
+        CLIENT_URL=http://localhost:5173
+        NODE_ENV=development
+        SERVER_URL=http://localhost:5000
+
+        MAIL_COMPANY_NAME=EventSphere Management
+        MAIL_FROM="EventSphere Management" <no-reply@eventsphere.com>
+
+        SMTP_HOST=
+        SMTP_PORT=587
+        SMTP_SECURE=false
+        SMTP_USER=
+        SMTP_PASS=
+
+    If `server/.env` is missing (for example if you copied files manually and
+    hidden files were skipped):
+      - Windows PowerShell:
+            Copy-Item .env.example .env
+      - Command Prompt:
+            copy .env.example .env
+      - macOS/Linux:
+            cp .env.example .env
+      Then open `.env` in Notepad/VS Code and fill in the values shown above.
+
+    Explanation of each value:
+      PORT            -> port of the backend API + Socket.IO (default 5000)
+      MONGODB_URI     -> where MongoDB is running + database name "eventsphere"
+      JWT_SECRET      -> secret key used to sign login tokens
+      JWT_EXPIRES_IN  -> how long a login stays valid (7 days)
+      CLIENT_URL      -> frontend address allowed by CORS AND used to build the
+                         links inside verification / reset emails
+      NODE_ENV        -> "development" locally (enables dev email links, hides
+                         them in "production")
+      SERVER_URL      -> public base URL of this backend; uploaded files are
+                         returned as <SERVER_URL>/uploads/<filename>
+      MAIL_COMPANY_NAME -> company name printed in email headers/footers
+      MAIL_FROM       -> sender name + address of transactional emails
+      SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS
+                      -> real mail server settings. Leave ALL of them blank for
+                         local development (Ethereal test inbox + local outbox).
+                         Fill them in for real inbox delivery (section 14).
+
+    Optional:
+      TRUST_PROXY=true   -> set only when the backend runs behind a reverse
+                            proxy (Render/Railway/Nginx) so rate limiting sees
+                            the real client IP.
+
+6.3 Load the seed data (first time only on a new computer)
+        npm run seed
+
+    Expected output includes:
+        "EventSphere seed completed successfully"
+    followed by a summary of the seeded accounts (with the README pointer
+    for the full list) and the data counts.
+
+    What `npm run seed` does:
+      - Deletes existing data in the `eventsphere` database (including booth
+        views).
+      - Creates 19 users (1 organizer, 6 exhibitors, 12 attendees), 5 expos,
+        45 booths, 15 exhibitor applications, 16 sessions, 72 registrations,
+        8 bookmarks, 18 messages, 5 feedback entries and 27 notifications
+        = 230 documents across 10 populated collections (the 11th collection,
+        boothviews, starts empty).
+      - Marks ALL seeded accounts as email-verified with realistic join and
+        last-login dates, so the seeded logins below work immediately (new
+        signups still must verify their email).
+      - Creates the `eventsphere` database automatically.
+      - Requires MongoDB to be running (Step 2).
+      - Expo dates are generated relative to today, so the Dashboard countdown
+        and analytics chart always have fresh data.
+
+    ALTERNATIVE (use the ready backup files instead of seed):
+        npm run restore
+    This imports the clean seeded database from ../database/eventsphere-backup
+    (11 collections / 230 documents + manifest.json).
+
+6.4 Start the backend server
+        npm run dev
+
+    (or `npm start` if nodemon is not available)
+
+    You should see:
+        MongoDB connected: 127.0.0.1
+        EventSphere API running on http://localhost:5000
+
+    KEEP THIS TERMINAL WINDOW OPEN while using the app. `npm run dev` auto-
+    restarts the server when code files change; `npm start` runs it once.
+
+    Note: when you send your first development email, the log also shows a
+    Nodemailer/Ethereal preview URL and an "[email] Sent ..." line - that is
+    normal and means email sending works.
+
+6.5 Verify the backend in your browser
+    Open this URL in any browser:
+        http://localhost:5000/api/health
+
+    Expected JSON:
+        {"status":"ok","service":"EventSphere Management API","time":"..."}
+
+    Also try:
+        http://localhost:5000/api/expos
+    You should see a JSON list of the seeded expos (the three public ones).
+
+    If the browser cannot open it: the backend is not running or failed to
+    start - read the terminal output and see section 16.
+
+================================================================================
+7. STEP 5 - SET UP THE FRONTEND (client folder)
+================================================================================
+Open a SECOND terminal window (keep the backend terminal running) and go to
+the `client` folder of the project:
+
+  Windows example:
+        cd "C:\Users\YourName\Desktop\sh ep\client"
+
+  macOS/Linux example:
+        cd ~/Desktop/sh\ ep/client
+
+7.1 Install frontend libraries
+        npm install
+
+    Wait until it finishes (creates `client/node_modules`).
+
+7.2 Check the client `.env` (optional)
+    By default the frontend talks to http://localhost:5000/api automatically,
+    so you usually do NOT need a `.env` file in `client`.
+    Only create `client/.env` if your backend is on a different URL/port:
+
+        VITE_API_URL=http://localhost:5000/api
+
+    (If you add/edit `client/.env`, restart the frontend terminal afterwards.)
+
+    Note: Socket.IO (real-time chat/notifications) automatically uses the same
+    server as the API URL - no extra setting needed.
+
+7.3 Start the frontend
+        npm run dev
+
+    Expected output:
+        VITE v8.x.x  ready in ... ms
+        Local:   http://localhost:5173/
+
+    KEEP THIS TERMINAL OPEN too.
+
+7.4 Open the app
+    Open your browser and go to:
+        http://localhost:5173
+
+    You should see the EventSphere public home page with the new brand logo
+    in the navbar and footer, the browser-tab favicon, the hero slideshow,
+    live countdown, animated stats, upcoming expos and Log in / Sign up
+    buttons.
+
+    Use Chrome/Edge/Firefox latest version for the best experience. If the
+    page looks unstyled or shows an error, press Ctrl + F5 (hard refresh).
+
+================================================================================
+8. STEP 6 - LOGIN, VERIFICATION & EMAIL CHECKS
+================================================================================
+8.1 Login
+    1. Click "Log in" (top right) or go to http://localhost:5173/login
+    2. Type the email & password of a seeded account (see section 19) or of
+       an account you created and verified. The Login page does not list or
+       pre-fill any credentials.
+    3. Click "Log in". You are taken to your role's dashboard at /app.
+    (All seeded accounts are ALREADY verified - no email step needed.)
+
+8.2 Quick checks (3 minutes)
+    [ ] http://localhost:5000/api/health returns status ok.
+    [ ] http://localhost:5173 shows the public landing page with the new
+        EventSphere logo and favicon (tab icon); "/" always shows the public
+        home page even when logged in - use the Dashboard button to enter.
+    [ ] Register a NEW account: click "Sign up" -> choose Attendee -> fill
+        the form (password: 8+ characters with a letter and a number) ->
+        "Create account".
+        Expected: you are NOT logged in; a "Check your inbox to verify your
+        email" screen appears. In development it shows "Local development -
+        email preview" with two buttons:
+            - "Verify email now"  -> opens /verify-email/<token> -> "Email
+              verified!" -> "Go to my dashboard" -> you are signed in.
+            - "View sent email"   -> opens the Ethereal preview of the branded
+              HTML email.
+        Also check `server/emails-outbox/`: a new .html file was saved.
+    [ ] Try logging in with that email BEFORE clicking the verification link:
+        login must fail with "Please verify your email address before
+        logging in." (API error code EMAIL_NOT_VERIFIED) and the Login page
+        offers "Resend verification email". "Resend" again within 60 seconds
+        is on cooldown.
+    [ ] Forgot password: go to /login -> "Forgot password?" -> enter the
+        email of a verified seeded account (e.g. hassan.raza21@gmail.com) ->
+        "Check your email" screen shows "Open reset page" + "View sent email"
+        in development -> open it -> set a new password (8+ chars, letter +
+        number) -> "Password reset complete" -> log in with the new password.
+        An HTML copy "Your password was updated" is saved in the outbox.
+        (Afterwards, run `npm run seed` + `npm run backup` to restore the
+        original seeded passwords/data.)
+    [ ] Verify email links expire after 24 hours and reset links expire after
+        15 minutes (single use).
+    [ ] Login as Organizer (admin@eventsphere.com / Admin@123):
+          Dashboard shows 7/30/90/365-day range buttons, "Export CSV" and
+          charts; Expos shows 5 expos (TechFest Karachi, Lahore Health & Care
+          Expo, AgriFresh Expo, Auto & Mobility Expo, Startup Chowk draft).
+          Users shows 19 total / 19 verified accounts with realistic joined
+          dates + filters; a new unverified signup appears under "Awaiting
+          verification" with Resend / Verify / Block / Delete actions.
+    [ ] Open Expos -> TechFest Karachi -> Floor plan tab shows the Hall A booth
+        grid (A-01 allocated to Optix Technologies); Applications tab shows
+        the 15 seeded applications with organizer notes.
+    [ ] Login as Attendee (areeba.nadeem@gmail.com / Attendee@123):
+          Browse Expos shows TechFest Karachi, Lahore Health & Care Expo and
+          Auto & Mobility Expo; open TechFest Karachi -> Schedule tab ->
+          book/cancel/bookmark; My Schedule shows 5 booked sessions with
+          "Add to calendar". Exhibitors directory lists the six companies.
+    [ ] Click the bell icon (top header) -> persisted Notification Center
+        opens (refresh, per-item delete, Mark all read, Clear all).
+    [ ] Click "Guide" (header) or "User Guide" (sidebar) -> guide modal opens.
+    [ ] Real-time test (optional): open two browser windows, login as Attendee
+        (areeba.nadeem@gmail.com) in one and Exhibitor (asad@optixtech.pk) in
+        the other. As the attendee: Exhibitors -> open Optix Technologies ->
+        Message -> send a message. The exhibitor window shows a toast + bell
+        badge + Messages badge instantly; reply and watch the "Sent" tick
+        become "Read" (double tick) when the attendee opens the chat. In
+        Messages click "New chat" to see the verified-user directory picker.
+    [ ] Upload test: as exhibitor open My Profile -> Logo upload (JPG/PNG/
+        WEBP/GIF up to 3 MB, or paste an /uploads/... URL / https image URL)
+        -> Save. The file is stored in server/uploads/ and shown in the
+        attendee Exhibitors directory.
+    [ ] MongoDB Compass (optional): connect to
+        mongodb://127.0.0.1:27017 -> database `eventsphere` -> collections
+        users, expos, booths, boothviews, notifications, etc.
+
+If all boxes pass, the project is running correctly on this computer.
+
+================================================================================
+9. RUNNING THE PROJECT AGAIN NEXT TIME (SHORT VERSION)
+================================================================================
+Once everything is installed and seeded, you do NOT need to install or seed
+again. Every time you want to run the app:
+
+  1. Make sure MongoDB is running:
+        Windows: check "Get-Service MongoDB" shows Running (or `net start MongoDB`)
+        macOS:   brew services start mongodb-community@8.0
+        Linux:   sudo systemctl start mongod
+
+  2. Terminal 1 - backend:
+        cd "C:\Users\YourName\Desktop\sh ep\server"
+        npm run dev
+
+  3. Terminal 2 - frontend:
+        cd "C:\Users\YourName\Desktop\sh ep\client"
+        npm run dev
+
+  4. Open http://localhost:5173
+
+  To stop the app: click in each terminal and press Ctrl + C (or just close the
+  terminal windows). MongoDB can keep running as a service - that is fine.
+
+  If you moved/copied the project to another computer, do the full steps 4-7
+  again (npm install + seed/restore) on that computer.
+  If you want to reset the seeded data after testing registration/
+  verification/reset/uploads, run section 11 commands in `server/` and
+  optionally clear `server/emails-outbox/` and `server/uploads/`.
+
+================================================================================
+10. OPTION B - USE MONGODB ATLAS (CLOUD DATABASE, NO LOCAL MONGODB INSTALL)
+================================================================================
+Use this if you do not want to install MongoDB on the computer, or you want
+the data in the cloud. The steps 3, 6.1, 6.3, 7 are almost the same - only the
+connection string changes.
+
+  Step 1: Create a free account at https://www.mongodb.com/cloud/atlas
+          and create a free M0 cluster (choose the nearest region).
+
+  Step 2: Database Access (left menu) -> Add New Database User:
+          - Username: eventsphere
+          - Password: choose a strong password (avoid special characters like
+            @ : / ? # [ ] % if possible, or URL-encode them later).
+          - Role: "Read and write to any database" -> Add User.
+
+  Step 3: Network Access (left menu) -> Add IP Address:
+          - For local testing choose "Allow Access from Anywhere" (0.0.0.0/0)
+            or your current IP -> Confirm.
+
+  Step 4: Clusters -> Connect -> Drivers -> copy the connection string. It
+          looks like:
+          mongodb+srv://eventsphere:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+          Replace <password> with your real password and add the database
+          name `eventsphere` before the `?`, like this:
+
+          mongodb+srv://eventsphere:MyPass123@cluster0.xxxxx.mongodb.net/eventsphere?retryWrites=true&w=majority
+
+  Step 5: Open `server/.env` in Notepad/VS Code and replace the MONGODB_URI
+          line with your Atlas string:
+              MONGODB_URI=mongodb+srv://eventsphere:MyPass123@cluster0.xxxxx.mongodb.net/eventsphere?retryWrites=true&w=majority
+          Save the file. (Other settings like SERVER_URL/SMTP stay the same.)
+
+  Step 6: In the `server` terminal run:
+              npm install
+              npm run seed        (loads the seeded data into Atlas)
+              npm run dev
+
+          Expected: "MongoDB connected: cluster0-shard-00-..." and
+          "EventSphere API running on http://localhost:5000".
+
+  Step 7: Start the frontend as usual (`cd client` -> `npm install` ->
+          `npm run dev`) and open http://localhost:5173.
+
+  Notes:
+    - Your internet connection is required while using Atlas.
+    - `npm run backup` / `npm run restore` also work with Atlas because they
+      read the same MONGODB_URI from server/.env. The backup JSON files are
+      stored in ../database/eventsphere-backup on your computer.
+    - If the password contains @ : / ? # [ ] %, URL-encode them (for example
+      @ -> %40) or simply choose a password with letters and numbers only.
+    - Email settings are independent of the database - dev email mode still
+      works with Atlas; configure SMTP for real delivery.
+
+================================================================================
+11. DATABASE COMMANDS (SEED / BACKUP / RESTORE)
+================================================================================
+Run all of these inside the `server` folder. Stop the backend first if you see
+connection issues (not strictly required, but recommended before restore).
+
+  npm run seed
+      Wipes the current `eventsphere` database and recreates the full seeded
+      dataset: 19 users (1 organizer, 6 exhibitors, 12 attendees), 5 expos,
+      45 booths, 15 exhibitor applications, 16 sessions, 72 registrations,
+      8 bookmarks, 18 messages, 5 feedback entries and 27 notifications
+      (230 documents in 10 populated collections; boothviews emptied). All
+      seeded accounts are verified. Use this if the data gets messed up
+      during a walkthrough or on a new computer. WARNING: all changes you
+      made (new accounts, bookings, messages, uploaded files) will be deleted
+      from the database.
+
+  npm run backup
+      Exports the CURRENT database to ../database/eventsphere-backup/*.json
+      (11 collections + manifest.json). Do this after customising the sample
+      data if you want those changes preserved for `npm run restore`.
+
+  npm run restore
+      Drops the current database collections and re-imports everything from
+      ../database/eventsphere-backup (the clean 230-document seeded state that
+      ships with the project - unless you overwrote it with `npm run backup`).
+      Fastest way to get back to the original seeded state.
+
+  Relationship:
+      seed     -> creates fresh sample data in MongoDB
+      backup   -> MongoDB  ---> database/eventsphere-backup/*.json
+      restore  -> database/eventsphere-backup/*.json ---> MongoDB
+
+  NOTE: After restoring/seeding, refresh the browser and login again. Deleted
+  or recreated users have new IDs, so old session cookies stop working (the
+  API returns 401 and the app sends you to /login). If you also want a clean
+  slate for files, delete the contents of `server/uploads/` and
+  `server/emails-outbox/` (keep the folders or let the app recreate them).
+
+================================================================================
+12. CHANGING PORTS IF 5000 OR 5173 IS ALREADY IN USE
+================================================================================
+If another program is using port 5000 or 5173, you can change the ports.
+
+Example: run backend on 5001 and frontend on 5174.
+
+  1. Backend `server/.env`:
+         PORT=5001
+         CLIENT_URL=http://localhost:5174
+         SERVER_URL=http://localhost:5001
+     Restart the backend terminal (Ctrl + C, then npm run dev).
+     (SERVER_URL matters: upload links and email link bases use it. Verify /
+      reset email links use CLIENT_URL.)
+
+  2. Create/edit `client/.env`:
+         VITE_API_URL=http://localhost:5001/api
+     Restart the frontend terminal.
+
+  3. Start frontend on the new port:
+         npm run dev -- --port 5174
+     (or change `port` in client/vite.config.js to 5174 and just run
+      `npm run dev`.)
+
+  4. Open http://localhost:5174
+
+  IMPORTANT:
+    - The backend allows requests from CLIENT_URL plus http://localhost:5173,
+      http://127.0.0.1:5173 and http://localhost:4173. So if you change the
+      frontend port to 5174, you MUST set CLIENT_URL=http://localhost:5174 in
+      server/.env (otherwise you get a CORS error).
+    - If you change the backend port, you MUST update VITE_API_URL in
+      client/.env AND SERVER_URL in server/.env (otherwise the frontend still
+      calls port 5000 and uploaded files point to the wrong host).
+    - Socket.IO (real-time) automatically follows VITE_API_URL - no separate
+      setting.
+
+================================================================================
+13. ACCESS FROM ANOTHER DEVICE ON THE SAME WI-FI (OPTIONAL)
+================================================================================
+If you want to open the app from your phone or another laptop on the same
+network, use your computer's LAN IP address (find it with `ipconfig` on
+Windows or `ifconfig` / `ipconfig getifaddr en0` on macOS), for example
+192.168.1.20:
+
+  1. server/.env:
+         CLIENT_URL=http://192.168.1.20:5173
+         SERVER_URL=http://192.168.1.20:5000
+  2. client/.env:
+         VITE_API_URL=http://192.168.1.20:5000/api
+  3. Start backend normally (`npm run dev`), start frontend with:
+         npm run dev -- --host --port 5173
+  4. On the phone/other device open:  http://192.168.1.20:5173
+  5. Allow Node.js through Windows Defender Firewall when prompted (for
+     Private networks).
+
+  Note: This is only for local testing. For normal use on one computer keep
+  localhost addresses as described earlier.
+
+================================================================================
+14. EMAIL DELIVERY: DEVELOPMENT MODE VS REAL SMTP (PRODUCTION)
+================================================================================
+The app sends REAL transactional emails (branded HTML + plain-text fallback,
+with the EventSphere logo embedded inline):
+    - "Verify your email address"  on registration and resend
+    - "Welcome to EventSphere"      after successful verification
+    - "Reset your password"         on forgot-password
+    - "Your password was updated"   after reset or password change
+
+14.1 Development mode (default: SMTP blank, NODE_ENV=development)
+    - The backend creates a free Nodemailer Ethereal test inbox automatically
+      on first send (needs internet). Nothing is delivered to a real mailbox.
+    - Each rendered email is ALSO saved as an HTML file in
+      `server/emails-outbox/` - open it in any browser to see the branded
+      email and click the real link inside it. This is the offline fallback
+      even if Ethereal is unreachable.
+    - API responses in development include helper links (dev fields):
+          register / resend-verification -> devVerifyUrl, devPreviewUrl
+          forgot-password                -> devResetUrl,  devPreviewUrl
+      The UI turns these into "Verify email now", "Open reset page" and
+      "View sent email" buttons. They are OMITTED when NODE_ENV=production.
+    - Ethereal preview URLs are also printed in the backend terminal log.
+
+14.2 Real delivery (SMTP configured)
+    Fill ALL THREE of SMTP_HOST, SMTP_USER and SMTP_PASS (plus SMTP_PORT,
+    SMTP_SECURE and MAIL_FROM) in `server/.env`, then restart the backend.
+    The same emails are then delivered through your provider to real inboxes.
+
+    --- Gmail (use an App Password, NOT your normal password) ---
+      On your Google account: enable 2-Step Verification, then create an App
+      Password (Google Account -> Security -> App passwords). Then:
+          SMTP_HOST=smtp.gmail.com
+          SMTP_PORT=465
+          SMTP_SECURE=true
+          SMTP_USER=youraddress@gmail.com
+          SMTP_PASS=the16charapppassword
+          MAIL_FROM="EventSphere Management" <youraddress@gmail.com>
+
+    --- Brevo (free SMTP tier; good for sending from a custom domain) ---
+      Verify your sender domain/address in Brevo, then:
+          SMTP_HOST=smtp-relay.brevo.com
+          SMTP_PORT=587
+          SMTP_SECURE=false
+          SMTP_USER=your_brevo_login
+          SMTP_PASS=your_brevo_smtp_key
+          MAIL_FROM="EventSphere Management" <no-reply@yourverifieddomain.com>
+
+    - Use `SMTP_PORT=587` with `SMTP_SECURE=false` (STARTTLS) or
+      `SMTP_PORT=465` with `SMTP_SECURE=true` (implicit TLS).
+    - `MAIL_FROM` must be an address/domain your provider lets you send from.
+      With Gmail it should normally be the same Gmail address.
+    - After editing `.env`, restart the backend. Check the terminal: if
+      delivery fails you will see an "[email] Failed to send ..." log line and
+      the API still responds (the account/token flow keeps working).
+    - In production, if SMTP is missing the server logs a warning at startup
+      and registration/reset emails are not delivered - configure SMTP before
+      going live.
+
+    Quick test with real SMTP: register a new account using a real email you
+    own, open the inbox, click the verification link -> "Email verified!".
+    Then test "Forgot password?" with the same address.
+
+================================================================================
+15. PRODUCTION BUILD & ONLINE DEPLOYMENT NOTES
+================================================================================
+For local development the dev commands (`npm run dev`) are enough. For
+submission or hosting, here is how it works:
+
+  15.1 Make a production build of the frontend (optional locally):
+        cd client
+        npm run build
+      This creates `client/dist/` (optimized HTML/CSS/JS files).
+      To preview that build locally while the backend is running:
+        npm run preview -- --port 5173
+      Then open http://localhost:5173
+      (Vite's default preview port is 4173 - which the backend also allows -
+       but the 5173 default matches CLIENT_URL and the local dev origins.)
+
+  15.2 Before putting it online / sharing:
+        - server/.env: change JWT_SECRET to a long random value.
+        - server/.env: set NODE_ENV=production.
+              * Secure cross-site cookies are used (httpOnly + Secure +
+                SameSite=None) - so the site MUST be served over HTTPS.
+              * Development helper links (devVerifyUrl/devResetUrl/
+                devPreviewUrl) are no longer returned; emails carry the links.
+        - server/.env: set CLIENT_URL to your real frontend URL (https://...).
+        - server/.env: set SERVER_URL to your real backend URL (https://...)
+          so uploaded files resolve as <SERVER_URL>/uploads/<file>.
+        - server/.env: configure real SMTP (smtp host/port/secure/user/pass)
+          and MAIL_FROM (section 14.2) - REQUIRED for verification and reset
+          emails to reach users in production.
+        - server/.env: set TRUST_PROXY=true when running behind a proxy/load
+          balancer so rate limiting uses real client IPs.
+        - Make sure `server/uploads/` is on a persistent disk (uploads are
+          stored on local disk, not in MongoDB).
+
+  15.3 Typical free hosting combination (example):
+        - Database : MongoDB Atlas (section 10)
+        - Backend  : Render / Railway / Fly.io -> set environment variables
+                     (MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL,
+                     SERVER_URL, NODE_ENV=production, MAIL_COMPANY_NAME,
+                     MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER,
+                     SMTP_PASS, TRUST_PROXY=true); Build command:
+                     `npm install`; Start command: `npm start`;
+                     Root directory: `server`; use a persistent disk mounted
+                     at `server/uploads` if available.
+        - Frontend : Vercel / Netlify -> Root directory: `client`;
+                     Build command: `npm run build`; Output directory: `dist`;
+                     Environment variable:
+                         VITE_API_URL=https://your-backend-url.onrender.com/api
+                     (Set this BEFORE building - Vite reads it at build time.)
+        - On the backend set:
+              CLIENT_URL=https://your-frontend-url.vercel.app
+              SERVER_URL=https://your-backend-url.onrender.com
+          so CORS, Socket.IO, email links and upload links all use the real
+          hosted URLs. Both URLs must be HTTPS (cookies are Secure).
+        - Run `npm run seed` once against Atlas (from your computer with
+          MongoDB URI set in server/.env) so the hosted site has sample data.
+        - After deploying, test: landing page + logo, login, new signup email
+          arriving in a real inbox, verification link, forgot/reset password,
+          image upload (URL opens from SERVER_URL/uploads/...), and chat.
+
+================================================================================
+16. TROUBLESHOOTING - COMMON ERRORS & EXACT FIXES
+================================================================================
+
+(1) "'npm' is not recognized as an internal or external command"
+    "'node' is not recognized..."
+    CAUSE : Node.js not installed, or terminal was open before installing.
+    FIX   : Install Node.js 22 LTS from https://nodejs.org, close ALL terminal
+            windows, open a new terminal, run `node -v` and `npm -v`.
+
+(2) PowerShell error: "npm.ps1 cannot be loaded because running scripts is
+    disabled on this system"
+    CAUSE : Windows PowerShell execution policy blocks npm.ps1.
+    FIX   : Run once in PowerShell:
+                Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+            Type Y and Enter. OR simply use "Command Prompt (cmd)" instead of
+            PowerShell. (Or use `npm.cmd install`, `npm.cmd run dev`.)
+
+(3) Backend terminal shows:
+    "MongoDB connection error: connect ECONNREFUSED 127.0.0.1:27017"
+    CAUSE : MongoDB is not running / not installed.
+    FIX   : Start the MongoDB service:
+              Windows: open PowerShell as Administrator -> net start MongoDB
+                       or services.msc -> MongoDB -> Start
+              macOS  : brew services start mongodb-community@8.0
+              Linux  : sudo systemctl start mongod
+            Then run `npm run dev` again in server.
+            If MongoDB is not installed, either install it (section 4) or use
+            MongoDB Atlas (section 10) and update MONGODB_URI in server/.env.
+
+(4) Backend shows "MongoDB connection error" with Atlas / querySrv errors
+    CAUSE : Wrong password, wrong URI, no internet, or IP not whitelisted.
+    FIX   : Check the Atlas connection string, re-enter the password, and in
+            Atlas -> Network Access add your IP (or 0.0.0.0/0 for testing).
+            If password has special characters, URL-encode them or use
+            letters/numbers only. Make sure internet is connected.
+
+(5) Error: listen EADDRINUSE: address already in use :::5000  (or :::5173)
+    CAUSE : Another program/old terminal is already using that port.
+    FIX   : Close old terminal windows running the project, or change the
+            ports (section 12).
+            Windows PowerShell to find & stop the process on port 5000:
+                Get-NetTCPConnection -LocalPort 5000 -State Listen |
+                    Select-Object OwningProcess
+                Stop-Process -Id <THAT_PID> -Force
+            (Same for port 5173.)
+
+(6) `npm install` fails / network timeout / ETIMEDOUT / ECONNRESET
+    CAUSE : Slow or blocked internet / proxy.
+    FIX   : Check internet, try again. Optionally:
+                npm cache clean --force
+                npm install
+            If behind a company proxy, configure npm proxy settings. Retry
+            from cmd instead of PowerShell if scripts policy blocks.
+
+(7) `npm run dev` in server says "nodemon is not recognized"
+    CAUSE : Dev dependencies were not installed (`npm install` skipped or
+            `--omit=dev`).
+    FIX   : Run `npm install` inside `server`, or use `npm start` instead.
+
+(8) Frontend opens but shows "Network Error" / empty lists / cannot login
+    CAUSE : Backend is not running, or frontend is calling the wrong URL.
+    FIX   : Confirm the backend terminal is running and
+            http://localhost:5000/api/health opens in the browser.
+            Check client/.env VITE_API_URL (if you created it). After editing
+            client/.env, stop (Ctrl+C) and restart `npm run dev`.
+            Confirm server is on port 5000 and client on 5173.
+
+(9) Browser console shows "blocked by CORS policy"
+    CAUSE : Frontend origin is not allowed by the backend (wrong port/URL).
+    FIX   : Use http://localhost:5173 for the frontend, OR set CLIENT_URL in
+            server/.env to the exact frontend URL you are using (including
+            port, no trailing slash), then restart the backend.
+
+(10) Login says "Invalid credentials" for a seeded account
+    FIX   : In server terminal run `npm run restore` (or `npm run seed`) to
+            bring back the seeded accounts, then try again with the exact
+            email/password from section 19 (passwords are case-sensitive).
+
+(11) Login says "Please verify your email address before logging in."
+     (API error code EMAIL_NOT_VERIFIED)
+    CAUSE : New accounts must verify their email before their first login
+            (seeded accounts are already verified).
+    FIX   : Click the verification link in the email. In development, use the
+            "Verify email now" button (or "Open verification link (dev)") on
+            the pending screen, or log in -> Login page offers "Resend
+            verification email". With real SMTP, open the real inbox. You can
+            also use the link inside the HTML copy in `server/emails-outbox/`.
+            An organizer can also verify the account from Users -> Verify.
+            Links expire after 24 hours - resend if needed (60-second
+            cooldown between resends).
+
+(12) Login says the account has been blocked (API error code ACCOUNT_BLOCKED)
+    CAUSE : An organizer blocked the account in Users -> Block account.
+            Blocking also invalidates existing sessions immediately.
+    FIX   : The organizer opens Users -> find the user -> Unblock account.
+
+(13) No email arrives in a real inbox
+    CAUSE : Development mode does NOT send to real inboxes (it uses Ethereal +
+            server/emails-outbox/). Or SMTP is not configured / wrong.
+    FIX   : For local testing use the "View sent email" / "View sent email"
+            buttons or open the HTML file in `server/emails-outbox/`.
+            For real delivery fill SMTP_HOST, SMTP_PORT, SMTP_SECURE,
+            SMTP_USER, SMTP_PASS and MAIL_FROM in server/.env (section 14.2)
+            and restart the backend. Check the terminal for
+            "[email] Failed to send ..." messages and check spam/promotions.
+
+(14) Emails fail with Gmail/Outlook/Brevo ("Invalid login", "535", "auth")
+    CAUSE : Normal account password used instead of an app password, wrong
+            port/TLS mode, or MAIL_FROM not allowed by the provider.
+    FIX   : Gmail: enable 2-Step Verification and create a 16-character App
+            Password; use smtp.gmail.com, port 465, SMTP_SECURE=true. Port 587
+            needs SMTP_SECURE=false. Brevo: use the SMTP key (not the login
+            password) and a verified sender in MAIL_FROM. Restart backend
+            after editing .env.
+
+(15) Ethereal preview is slow or fails on first email
+    CAUSE : Ethereal creates a test inbox over the internet; if it is
+            unreachable the backend automatically falls back to writing the
+            HTML into `server/emails-outbox/`.
+    FIX   : Wait a few seconds and check the backend log / outbox folder.
+            The dev "Verify email now"/"Open reset page" links always work
+            even when the preview URL cannot be created.
+
+(16) Forgot password says "Check your email" but no reset link appears
+    CAUSE : NODE_ENV=production in server/.env hides dev preview links (they
+            are intentionally only returned in development). Or the email
+            address is unknown (the API still returns the same generic
+            message to prevent account enumeration).
+    FIX   : For local development set NODE_ENV=development in server/.env and
+            restart backend, then re-submit the form. In production open the
+            real email. For a quick local reset with production mode, use the
+            token link inside the email/outbox copy (if delivered).
+
+(17) "This reset link is invalid or has expired" / "verification link is
+    invalid or has expired"
+    CAUSE : The link was already used once (single-use), expired (verification
+            24h, reset 15 min), or was replaced by a newer resend request.
+    FIX   : Request a new link: Login page -> "Forgot password?" again, or
+            "Resend verification email" (60-second cooldown).
+
+(18) You are logged out after changing your password elsewhere / old token
+    rejected
+    CAUSE : Changing or resetting a password sets passwordChangedAt, which
+            invalidates all older session tokens (security feature). The
+            browser that changed the password receives a fresh cookie.
+    FIX   : Simply log in again with the new password.
+
+(19) "Too many requests" / HTTP 429
+    CAUSE : Rate limits: 25 failed logins / 15 min, 120 registrations /
+            15 min, 40 sensitive email requests (resend/forgot/reset) / 15 min,
+            1500 API requests / 15 min. Behind a proxy all users may share
+            one IP.
+    FIX   : Wait a few minutes, or restart the backend during local testing.
+            In production set TRUST_PROXY=true behind a reverse proxy.
+
+(20) Upload rejected ("Invalid file type" / "File too large" / no file)
+    CAUSE : Images (expo cover, company logo) must be JPG/PNG/WEBP/GIF up to
+            3 MB. Documents (application attachments) must be PDF/DOC/DOCX/TXT
+            or images up to 8 MB each, max 8 files. The field must be sent as
+            multipart form-data field "file" (the UI does this for you).
+            Attendees cannot upload files (403).
+    FIX   : Use a supported type/size. Make sure `server/uploads/` is writable
+            and enough disk space exists.
+
+(21) Uploaded image or document link does not open / opens wrong host
+    CAUSE : SERVER_URL in server/.env is wrong (for example still
+            http://localhost:5000 after changing PORT or deploying), or
+            server/uploads was wiped while the database still references the
+            old files.
+    FIX   : Set SERVER_URL to the exact backend base URL (no /api), restart
+            backend. Re-upload files if server/uploads was deleted (the DB
+            only stores the URL).
+
+(22) "Add to calendar" / "Export all (.ics)" download blocked
+    CAUSE : Browser blocks multiple automatic downloads from localhost.
+    FIX   : Allow multiple downloads when the browser asks for localhost:5173,
+            or check the Downloads bar/folder. Open the downloaded .ics file
+            with Google Calendar / Outlook / Apple Calendar / phone calendar.
+
+(23) Vite/NPM error about Node version (e.g. "requires Node >=20.19")
+    CAUSE : Old Node.js installed.
+    FIX   : Install Node.js 22 LTS (or 24) from nodejs.org, reopen terminals,
+            delete `client/node_modules` and `server/node_modules`, then run
+            `npm install` again in both folders.
+
+(24) Port 5173 in use by Vite? It may auto-pick 5174 and show a different
+     Local URL in the terminal.
+    FIX   : Use the URL shown in the terminal, or free 5173 / follow section 12
+            (and update server/.env CLIENT_URL if you use a different port).
+
+(25) Login succeeds but the next refresh logs you out (hosted/production)
+    CAUSE : In production the session cookie is httpOnly + Secure +
+            SameSite=None, so the browser only stores/sends it over HTTPS with
+            matching origins. Opening the site over http:// or mixing
+            localhost/127.0.0.1 breaks the cookie.
+    FIX   : Serve BOTH frontend and backend over HTTPS, set CLIENT_URL and
+            SERVER_URL to those HTTPS URLs, and open the app via its real
+            domain. For local development keep NODE_ENV=development and use
+            http://localhost:5173.
+
+(26) Real-time chat/notifications not updating live
+    CAUSE : Backend (Socket.IO) not running, or wrong API URL, or cookies not
+            being sent on cross-site requests (production over plain HTTP).
+    FIX   : Keep backend running on port 5000. Confirm VITE_API_URL matches
+            the backend. Refresh the page after login. Check the browser
+            console for socket/CORS errors. In production use HTTPS on both
+            sides so the Secure cookie reaches Socket.IO's handshake.
+
+(27) Page looks broken / stuck after code changes
+    FIX   : Hard refresh the browser (Ctrl + Shift + R / Cmd + Shift + R).
+            Stop and restart both terminals (Ctrl + C then npm run dev).
+
+(28) Nothing works and you want a clean restart
+    FIX   :
+        - Close both terminals (Ctrl + C).
+        - Confirm MongoDB running.
+        - server:  npm run restore   (then)   npm run dev
+        - client:  npm run dev
+        - Optional cleanup: empty `server/uploads/` and `server/emails-outbox/`.
+        - Browser: open http://localhost:5173 with Ctrl + F5.
+
+================================================================================
+17. QUICK COMMAND CHEAT SHEET
+================================================================================
+  TASK                                   COMMAND (inside folder shown)
+  -------------------------------------  -----------------------------------------
+  Check Node & npm                       node -v  /  npm -v        (anywhere)
+  Check MongoDB service (Windows)        Get-Service MongoDB       (PowerShell)
+  Start MongoDB (Windows admin)          net start MongoDB         (anywhere)
+  Install backend libraries              npm install               (server)
+  Seed fresh sample data (WIPES DB)       npm run seed              (server)
+  Restore clean backup (WIPES DB)        npm run restore           (server)
+  Save current DB to backup folder       npm run backup            (server)
+  Start backend (auto-restart)           npm run dev               (server)
+  Start backend (plain node)             npm start                 (server)
+  Install frontend libraries             npm install               (client)
+  Start frontend (Vite dev server)       npm run dev               (client)
+  Build production frontend              npm run build             (client)
+  Preview production build               npm run preview -- --port 5173 (client)
+  Clear dev email copies (optional)      Remove-Item emails-outbox\*  (server)
+  Clear uploaded files (optional)        Remove-Item uploads\*        (server)
+  Frontend URL                           http://localhost:5173
+  Backend health check                   http://localhost:5000/api/health
+  Backend API base                       http://localhost:5000/api
+  Dev email HTML copies                  server/emails-outbox/*.html
+  Uploaded files                         server/uploads/<filename>
+  Quick SMTP test                        Fill SMTP_* in server/.env, restart,
+                                         register a new account with your email
+
+================================================================================
+18. FINAL CHECKLIST FOR THE NEW COMPUTER
+================================================================================
+  [ ] Node.js 22+ installed (`node -v` shows v22.x or v24.x)
+  [ ] MongoDB installed & service running (or Atlas URI set in server/.env)
+  [ ] Project extracted keeping client/, server/, database/ together
+  [ ] server/.env exists with correct settings (create from .env.example if not)
+  [ ] `npm install` done inside `server`
+  [ ] `npm run seed` OR `npm run restore` done inside `server`
+  [ ] `npm run dev` running in `server` -> "EventSphere API running on
+      http://localhost:5000"
+  [ ] http://localhost:5000/api/health returns {"status":"ok",...}
+  [ ] `npm install` done inside `client`
+  [ ] `npm run dev` running in `client` -> Local: http://localhost:5173
+  [ ] http://localhost:5173 opens the public landing page with the EventSphere
+      logo, favicon, slideshow, countdown, Login / Sign up buttons
+  [ ] Seeded logins work for Organizer (admin@eventsphere.com), Exhibitor
+      (asad@optixtech.pk) and Attendee (areeba.nadeem@gmail.com); all are
+      verified; Login page shows no pre-filled credentials
+  [ ] New signup shows "Check your inbox to verify your email" and is blocked
+      from login until verified (dev: "Verify email now" link works)
+  [ ] Dev email preview "View sent email" opens + HTML file exists in
+      server/emails-outbox/
+  [ ] Forgot password -> "Open reset page" -> new password works
+  [ ] Organizer Dashboard shows range buttons (7/30/90/365), Export CSV and
+      5 expos; Users page (19 accounts) shows verification/blocked filters
+      and actions
+  [ ] Attendee Exhibitors / My Schedule pages show data and chat opens with
+      read receipts
+  [ ] Real-time message + bell notification works (optional two-window test)
+  [ ] Guide modal + Notification Center open and close
+  [ ] Uploads work (expo cover or company logo preview + saved file)
+  [ ] Both terminals kept open while using the app
+
+================================================================================
+19. SEEDED LOGIN ACCOUNTS
+================================================================================
+  ROLE          EMAIL                       PASSWORD        NAME / COMPANY
+  ------------  --------------------------  --------------  ---------------------
+  Organizer     admin@eventsphere.com       Admin@123       Ayesha Khan
+  Exhibitor     asad@optixtech.pk           Exhibitor@123   Asad Mehmood - Optix Technologies
+  Exhibitor     hira@medixa.pk              Exhibitor@123   Dr. Hira Shaikh - Medixa Diagnostics
+  Exhibitor     usman@zaiqafoods.pk         Exhibitor@123   Usman Tariq - Zaiqa Foods
+  Exhibitor     maryam@verdefarms.pk        Exhibitor@123   Maryam Javed - Verde Farms
+  Exhibitor     kamran@skillbridge.pk       Exhibitor@123   Kamran Qureshi - SkillBridge
+  Exhibitor     faisal@kayabuild.pk         Exhibitor@123   Faisal Naveed - Kaya Build Studio
+  Attendee      areeba.nadeem@gmail.com     Attendee@123    Areeba Nadeem
+  Attendee      danish.iqbal92@outlook.com  Attendee@123    Danish Iqbal
+  Attendee      zoya.zahid@gmail.com        Attendee@123    Zoya Zahid
+  Attendee      sameer.abbasi@gmail.com     Attendee@123    Sameer Abbasi
+  Attendee      anum.farooq@hotmail.com     Attendee@123    Anum Farooq
+  Attendee      taimoor.sheikh@gmail.com    Attendee@123    Taimoor Sheikh
+  Attendee      rabia.aslam88@gmail.com     Attendee@123    Rabia Aslam
+  Attendee      junaid.akhtar@outlook.com   Attendee@123    Junaid Akhtar
+  Attendee      nimra.yousaf@gmail.com      Attendee@123    Nimra Yousaf
+  Attendee      shayan.malik@gmail.com      Attendee@123    Shayan Malik
+  Attendee      mehwish.qadir@yahoo.com     Attendee@123    Mehwish Qadir
+  Attendee      hassan.raza21@gmail.com     Attendee@123    Hassan Raza
+
+  - ALL seeded accounts are ALREADY email-verified and active, so they can log
+    in immediately (no verification email needed for them).
+  - The Login page has NO demo cards and does not pre-fill any email or
+    password - type the credentials from this table.
+  - Passwords are case-sensitive.
+  - Suggested starting points: Asad Mehmood (asad@optixtech.pk) has approved
+    booths at TechFest Karachi (A-01) and Auto & Mobility Expo (C-01);
+    Dr. Hira Shaikh (hira@medixa.pk) has booth B-01 at Lahore Health & Care
+    Expo plus a pending application for TechFest Karachi; Areeba Nadeem
+    (areeba.nadeem@gmail.com) is registered for TechFest Karachi + AgriFresh
+    Expo with 5 booked sessions, 2 bookmarks and existing chats.
+  - New accounts can be created from "Sign up" as Attendee or Exhibitor - they
+    must verify their email before the first login.
+  - After testing with the seeded accounts, run `npm run seed` + `npm run backup`
+    in server/ to restore the clean seeded state and passwords.
+  - Full per-account details: README.md -> Seeded Accounts, or
+    EventSphere-User-Guide.txt section 3.
+  - For detailed feature-by-feature usage read: EventSphere-User-Guide.txt
+
+================================================================================
+                            END OF SETUP GUIDE
+================================================================================

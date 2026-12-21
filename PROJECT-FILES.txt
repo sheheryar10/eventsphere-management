@@ -1,0 +1,897 @@
+================================================================================
+                 EVENTSPHERE MANAGEMENT - COMPLETE PROJECT FILES
+                    (Every file that belongs to this project)
+================================================================================
+
+Project root : C:\Users\asp\Desktop\sh ep   (or wherever you extracted the ZIP)
+Project name : EventSphere Management - MERN Stack Expo Management System
+Generated    : December 2026
+
+This file lists EVERY source, configuration, documentation, asset and database
+file of the project and explains what each one does. Everything listed here is
+saved INSIDE this project folder - the project has no dependency on any file
+outside this folder (except Node.js and MongoDB installed on the computer).
+
+--------------------------------------------------------------------------------
+SUMMARY
+--------------------------------------------------------------------------------
+  Total project files (excluding node_modules, client/dist, runtime uploads,
+  development email outbox and the ZIP)                                : 134
+
+  .gitignore                               1
+  README.md                                1
+  EventSphere-User-Guide.txt               1
+  EventSphere-Run-Setup-Guide.txt          1
+  PROJECT-FILES.txt                        1  (this index file)
+  client/                                 60  (config 5 + public 12 + src 43)
+  server/                                 57  (config 4 + assets 1 + src 52)
+  database/eventsphere-backup/            12  (11 collections + manifest)
+
+  Breakdown of client/src (43):
+    entry files (main.jsx, App.jsx, index.css, api/client.js)         4
+    components/                                                      12
+    context/                                                          2
+    hooks/                                                            1
+    pages/ (admin 4, attendee 6, exhibitor 2, shared 2, root/auth 7) 21
+    utils/                                                            3
+
+  Breakdown of server/src (52):
+    server.js, seed.js, backup.js                                     3
+    config/                                                           1
+    controllers/                                                     13
+    middleware/                                                       5
+    models/                                                          11
+    routes/                                                          14
+    utils/                                                            5
+
+  NOT stored in the project / ZIP (recreated automatically):
+    - client/node_modules/    -> created by `npm install` inside client/
+    - server/node_modules/    -> created by `npm install` inside server/
+    - client/dist/            -> created by `npm run build` inside client/
+    - server/uploads/         -> runtime uploaded images/documents (created on
+                                 demand; empty in the delivered project)
+    - server/emails-outbox/   -> HTML copies of development emails (created on
+                                 demand; excluded from the ZIP like uploads)
+    - any test screenshots or temporary scripts used during development are
+      NOT part of the project and are not required to run it.
+
+  Submission archive:
+    - EventSphere-Management-eProject.zip  (this same project + this file,
+      excluding node_modules, client/dist, server/uploads and
+      server/emails-outbox)
+
+--------------------------------------------------------------------------------
+PROJECT TREE (HIGH LEVEL)
+--------------------------------------------------------------------------------
+  sh ep/
+  |-- .gitignore
+  |-- README.md
+  |-- EventSphere-User-Guide.txt
+  |-- EventSphere-Run-Setup-Guide.txt
+  |-- PROJECT-FILES.txt
+  |-- EventSphere-Management-eProject.zip
+  |-- client/
+  |   |-- .env.example
+  |   |-- index.html                 (favicon + apple-touch-icon = /logo.svg, /logo.png)
+  |   |-- package.json
+  |   |-- package-lock.json
+  |   |-- vite.config.js
+  |   |-- public/
+  |   |   |-- logo.svg, logo.png     (EventSphere brand mark)
+  |   |   `-- images/                (10 bundled photos)
+  |   `-- src/
+  |       |-- main.jsx, App.jsx, index.css
+  |       |-- api/client.js
+  |       |-- components/            (12 components)
+  |       |-- context/               (AuthContext, ToastContext)
+  |       |-- hooks/                 (useRefresh.js)
+  |       |-- pages/                 (admin 4, attendee 6, exhibitor 2, shared 2,
+  |       |                           auth/public 7)
+  |       `-- utils/                 (format.js, calendar.js, confetti.js)
+  |-- server/
+  |   |-- .env
+  |   |-- .env.example
+  |   |-- package.json
+  |   |-- package-lock.json
+  |   `-- src/
+  |       |-- assets/logo.png        (inline CID logo for transactional emails)
+  |       |-- server.js, seed.js, backup.js
+  |       |-- config/db.js
+  |       |-- controllers/           (13 controllers)
+  |       |-- middleware/            (auth, error, rateLimit, upload, validate)
+  |       |-- models/                (11 Mongoose models)
+  |       |-- routes/                (13 route modules + index.js)
+  |       `-- utils/                 (asyncHandler, email, expoStatus,
+  |                                   generateToken, notify)
+  `-- database/
+      `-- eventsphere-backup/        (11 collection JSON files + manifest.json)
+
+================================================================================
+1. PROJECT ROOT FILES
+================================================================================
+  .gitignore
+      Git ignore rules: node_modules, client/dist, environment files (.env
+      stays private; .env.example is kept), runtime folders server/uploads/
+      and server/emails-outbox/, logs, editor/OS files and *.zip archives.
+
+  README.md
+      Main technical documentation: highlights, tech stack, screens & roles,
+      project structure, quick start, environment variables (incl. SMTP and
+      SERVER_URL), email delivery & verification flow, cookie session model,
+      seeded accounts (verified), seed data, complete API reference,
+      Socket.IO events, file uploads, backup & restore, security notes, manual
+      test checklist and troubleshooting.
+
+  EventSphere-User-Guide.txt
+      Complete step-by-step USER MANUAL: public visitor, account creation +
+      email verification, login errors, forgot/reset password, Organizer/Admin
+      (analytics ranges + CSV, expo workspace incl. document review, user
+      management with verify/block), Exhibitor (document uploads, booth
+      reservation, logo upload), Attendee (expo gating, session booking rules,
+      calendar export, chat read receipts), Notification Center, Messages
+      pagination/new-chat picker, feedback, full walkthrough, badges, tips,
+      troubleshooting, final checklist and project structure.
+
+  EventSphere-Run-Setup-Guide.txt
+      Complete SETUP MANUAL for running the project on any other computer:
+      Node.js 22 LTS + MongoDB installation, ZIP/content overview, backend &
+      frontend setup, full `.env` explanation (SMTP, Ethereal dev inbox,
+      outbox, SERVER_URL), database seed/backup/restore, verifying email +
+      password reset, MongoDB Atlas option, changing ports, LAN access,
+      production build + deployment (HTTPS, SMTP, cookies), 28 troubleshooting
+      entries, quick command cheat sheet and final checklist.
+
+  PROJECT-FILES.txt
+      This file - index of every project file with its purpose and counts.
+
+  EventSphere-Management-eProject.zip
+      Submission archive containing the project (source code, assets, clean
+      database backup with manifest, README and both guides). Excludes
+      node_modules, client/dist, server/uploads, server/emails-outbox and the
+      ZIP itself.
+
+================================================================================
+2. CLIENT (REACT FRONTEND - RUNS ON http://localhost:5173)
+================================================================================
+2.1 Client configuration files
+--------------------------------------------------------------------------------
+  client/package.json
+      Frontend dependencies & scripts: dev (vite), build (vite build),
+      preview. React 19, React Router 7, Axios, Socket.IO client, Recharts,
+      lucide-react, date-fns, Tailwind CSS v4, Vite 8.
+
+  client/package-lock.json
+      Exact locked versions of all frontend packages for reproducible installs.
+
+  client/vite.config.js
+      Vite configuration: React plugin, Tailwind CSS plugin, dev server port
+      5173.
+
+  client/index.html
+      HTML page shell (title "EventSphere - Expo & Event Management", root
+      div, loads /src/main.jsx). Head links brand the browser tab: favicon
+      /logo.svg, alternate icon /logo.png, shortcut icon /logo.png and
+      apple-touch-icon /logo.png (theme-color #4f46e5).
+
+  client/.env.example
+      Example optional environment file. Default (not needed):
+          VITE_API_URL=http://localhost:5000/api
+      Copy to client/.env only if the backend runs on another URL/port.
+      Socket.IO automatically uses the same host without the /api suffix.
+
+2.2 Client public assets (client/public)
+--------------------------------------------------------------------------------
+  client/public/logo.svg
+      Handcrafted EventSphere brand mark (scalable vector): rounded-square
+      indigo-to-fuchsia gradient tile with a white globe/orbit and a sparkle.
+      Used as favicon, in the navbar/footer, auth screens, modal headers, the
+      workspace sidebar and the User Guide modal.
+
+  client/public/logo.png
+      Rasterised version of the same mark (256 px) used for apple-touch-icon
+      and anywhere a PNG is required. (server/src/assets/logo.png is the copy
+      attached inline to transactional emails.)
+
+  client/public/images/hero-expo.jpg          Landing hero slideshow photo 1
+  client/public/images/gallery-panel.jpg      Landing hero slideshow photo 2 /
+                                              gallery "Learn from leaders"
+  client/public/images/cta-audience.jpg       Landing hero slideshow photo 3 /
+                                              CTA background
+  client/public/images/banner-celebrate.jpg   Featured expo promo banner photo
+  client/public/images/gallery-expo.jpg       Gallery: "Walk the expo floor"
+  client/public/images/gallery-networking.jpg Gallery: "Connect & follow up"
+  client/public/images/banner-tech.jpg        Default cover: tech expos
+  client/public/images/banner-health.jpg      Default cover: health expos
+  client/public/images/banner-food.jpg        Default cover: food/agri expos
+  client/public/images/banner-startup.jpg     Default cover: startup expos
+      (coverFor() in utils/format.js picks a fallback image based on expo theme
+       when an expo has no coverImage URL.)
+
+2.3 Client entry files (client/src)
+--------------------------------------------------------------------------------
+  client/src/main.jsx
+      React root: mounts <App /> inside <BrowserRouter>, wrapped with
+      ToastProvider and AuthProvider.
+
+  client/src/App.jsx
+      All routes:
+        Public: /, /login, /register, /verify-email/:token,
+                /forgot-password, /reset-password/:token
+        Protected /app (inside Layout): role dashboards (/app), /app/expos,
+                /app/expos/:id, /app/exhibitors, /app/exhibitors/:id,
+                /app/schedule, /app/profile, /app/users (admin), /app/users
+                redirects for non-admins via ProtectedRoute, /app/messages,
+                /app/feedback and a 404 fallback. ScrollToTop + session-expired
+                handling are wired here.
+
+  client/src/index.css
+      Global styles with Tailwind CSS v4: theme tokens, base styles, button &
+      card polish, focus rings, animations (fade-in, toast-in, float-soft,
+      reveal scroll animation class, reduced-motion accessibility rules).
+
+  client/src/api/client.js
+      Axios instance (baseURL = VITE_API_URL, default
+      http://localhost:5000/api) with withCredentials: true so the httpOnly
+      es_token cookie is always sent. Response interceptor removes cached
+      profile/notification keys and calls the session-expired handler on 401
+      (auth endpoints excluded). Exports API_URL, SOCKET_URL, default api,
+      getErrorMessage(), downloadFile(), uploadImage(file), uploadDocument(file)
+      and deleteUpload(filename) for multipart uploads to /api/uploads.
+
+2.4 Client components (client/src/components)
+--------------------------------------------------------------------------------
+  client/src/components/Logo.jsx
+      Reusable brand mark: renders /logo.svg (or custom src) at a given size
+      with rounded corners and alt text "EventSphere logo". Used by the
+      navbar, footer, auth screens, workspace sidebar, guide modal and
+      notification empty state.
+
+  client/src/components/Layout.jsx
+      Workspace shell for all logged-in pages: dark desktop sidebar with the
+      EventSphere brand (logo + name), role-based navigation + unread message
+      badge + "User Guide" button + user panel/logout; desktop topbar with
+      role label, page title, "Guide" button, server-backed NotificationCenter
+      and user chip; mobile header with bell, guide icon and avatar +
+      slide-over drawer; mounts GuideModal and BackToTop. Fetches unread
+      message count and refreshes it on real-time events.
+
+  client/src/components/PublicNavbar.jsx
+      Public landing navigation bar: EventSphere logo + name, anchor links
+      (Features, For Everyone, Gallery, Upcoming Expos), Login / Sign up for
+      visitors (nowrap buttons) or Dashboard for logged-in users, responsive
+      mobile menu.
+
+  client/src/components/ProtectedRoute.jsx
+      Route guard: waits for auth initialization, requires a logged-in user,
+      optionally restricted to specific roles; redirects to /login or back to
+      /app when not allowed.
+
+  client/src/components/ui.jsx
+      Reusable design system: Button (variants, sizes, loading, press
+      animation, whitespace-nowrap base so labels never wrap), Card, Badge
+      (status colors), Modal (rendered via createPortal to <body>,
+      Escape/backdrop close, sticky footer), Input/Select/Textarea with labels,
+      Tabs, StatCard, PageHeader, EmptyState, PageLoader, Spinner, Avatar
+      (initials gradient or image), ProgressBar and cn() class helper.
+
+  client/src/components/ExpoCard.jsx
+      Reusable expo card with cover image (coverFor fallback), status badge,
+      title, theme, dates, venue and stats - used on landing and browse pages.
+
+  client/src/components/FloorPlan.jsx
+      Interactive color-coded booth floor plan grid (Available / Reserved /
+      Allocated) with selected booth highlighting and onBoothClick callback.
+
+  client/src/components/NotificationCenter.jsx
+      Bell button with unread badge and dropdown panel backed by the server
+      (persisted per user): latest notifications (up to 50) with dot, title,
+      message, relative time and chevron; click marks the item read, closes
+      the panel and navigates to its link; per-item delete (trash icon);
+      "Mark all read"; "Clear all"; refresh button with spinner; loading and
+      empty ("You're all caught up") states; outside-click/Escape close.
+      Closing the panel marks the visible notifications read.
+
+  client/src/components/GuideModal.jsx
+      "How to use EventSphere" quick-start modal with Organizer / Exhibitor /
+      Attendee tabs (numbered quick-start steps each), "YOU" badge on the
+      current role, footer hint and "Got it" button.
+
+  client/src/components/Motion.jsx
+      Scroll-reveal wrapper <Reveal> (IntersectionObserver, optional delay,
+      respects reduced motion) and animated <CountUp> number (rAF easing).
+
+  client/src/components/BackToTop.jsx
+      Floating "Back to top" button that appears after scrolling and smoothly
+      scrolls to top.
+
+  client/src/components/UploadField.jsx
+      Real upload widgets backed by /api/uploads:
+        - ImageUpload: drag & drop or click, live preview (16:7 banner or
+          compact square for logos), uploading overlay, Change / Remove
+          buttons, "Use an image URL" fallback; JPG/PNG/WEBP/GIF up to 3 MB.
+        - DocumentUpload: multi-file uploader (up to 8 files) for PDF, DOC,
+          DOCX, TXT and images up to 8 MB each, progress state, file list with
+          sizes and remove buttons. Used for exhibitor application documents.
+
+2.5 Client context & hooks
+--------------------------------------------------------------------------------
+  client/src/context/AuthContext.jsx
+      Authentication + real-time state. On boot always calls GET /auth/me
+      (cookie is the source of truth) using an authTouchedRef so slow boot
+      responses never overwrite a fresh login/verify/logout; keeps a
+      non-sensitive profile cache in localStorage (es_user) and strips legacy
+      es_token keys. Exposes login, register, verifyEmail, resendVerification,
+      forgotPassword, resetPassword, logout, updateUser, refreshUser.
+      Connects Socket.IO with credentials and forwards events as window
+      events: es:refresh (data changes), es:message (chat), es:read (read
+      receipts) and es:notify (toasts). Notifications are loaded from
+      GET /api/notifications?limit=50 after initialization (never from
+      localStorage) and expose notifications, unreadNotifs, notifLoading,
+      refreshNotifs, markNotifsRead, markNotifRead, deleteNotif, clearNotifs.
+
+  client/src/context/ToastContext.jsx
+      Toast notification provider (success/error/info), stacked toasts with
+      auto-dismiss and slide-in animation.
+
+  client/src/hooks/useRefresh.js
+      Custom hook: re-runs a page loader when the server emits data-change
+      events (es:refresh) for matching scopes (expos, booths, applications,
+      sessions, registrations, users, feedback, messages, notifications...).
+
+2.6 Client utilities (client/src/utils)
+--------------------------------------------------------------------------------
+  client/src/utils/format.js
+      Formatting helpers: fmtDate, fmtRange, fmtTime, fmtDateTime, fmtMoney,
+      status tone maps, timeAgo, avatar gradients, coverFor() fallback image
+      chooser.
+
+  client/src/utils/calendar.js
+      iCalendar (.ics) builder and download helper: buildIcs, downloadIcs,
+      sessionToCalendarEvent (includes 30-minute VALARM reminder) and
+      safeFileName - used by My Schedule export buttons.
+
+  client/src/utils/confetti.js
+      celebrate() - lightweight Web Animations confetti burst (respects
+      prefers-reduced-motion) triggered on bookings, registrations, booth
+      reservations and application approvals.
+
+2.7 Client pages - Public & Auth (client/src/pages)
+--------------------------------------------------------------------------------
+  pages/Landing.jsx
+      Public home page always shown at "/": announcement bar with live pulse,
+      PublicNavbar (logo + Login/Sign up or Dashboard), hero with
+      auto-playing slideshow (3 photos + dots) and animated CountUp stats,
+      featured upcoming expo banner with live countdown, features grid, roles
+      cards, photo gallery, upcoming expos, CTA, footer (with logo) and
+      BackToTop; scroll-reveal animations.
+
+  pages/Login.jsx
+      Login form with show/hide password (no demo cards or pre-filled
+      credentials), and context-aware error handling: EMAIL_NOT_VERIFIED shows the verification
+      message plus a "Resend verification email" button (dev preview links
+      shown when available); ACCOUNT_BLOCKED shows a blocked notice; redirects
+      back to the intended page or /app on success.
+
+  pages/Register.jsx
+      Sign-up page: choose Attendee or Exhibitor; full name, phone, email,
+      password with live rule checklist (8+ characters, contains a letter,
+      contains a number) and company fields for exhibitors (company name,
+      category, products, website, description). Submitting creates an
+      UNVERIFIED account (no auto-login) and switches to the "Check your inbox
+      to verify your email" screen: pending email, resend button with 60s
+      cooldown, "Go to login", "Use a different email", and in development a
+      "Local development - email preview" panel with "Verify email now" and
+      "View sent email" buttons.
+
+  pages/VerifyEmail.jsx
+      Handles /verify-email/:token. Shows a verifying spinner, then either a
+      success state ("Email verified!" + welcome copy + "Go to my dashboard"
+      since the API signs the user in) or an error state explaining the link is
+      invalid/expired with a resend form (email input, dev link if available).
+      Invalidates cached notifications so the fresh welcome notification shows.
+
+  pages/ForgotPassword.jsx
+      Request a password reset (email field). In development shows a
+      "Local development - email preview" panel with "Open reset page" and
+      "View sent email" links plus expiry hint; unknown emails still show the
+      same generic "Check your email" confirmation.
+
+  pages/ResetPassword.jsx
+      Set a new password using the token from the reset link: New password +
+      Confirm new password with live rule checklist (8+ chars, letter,
+      number); success state "Password reset complete" with a "Back to login"
+      link (hidden once completed so the user logs in with the new password).
+
+  pages/NotFound.jsx
+      404 page with link back to home.
+
+2.8 Client pages - Admin / Organizer (client/src/pages/admin)
+--------------------------------------------------------------------------------
+  pages/admin/Dashboard.jsx
+      Organizer analytics dashboard: 7 / 30 / 90 / 365-day range selector
+      (recalls the last range), "Export CSV" button (downloads
+      eventsphere-analytics-<days>d.csv), KPI cards (Total expos,
+      Exhibitors, Attendees, Booth occupancy; shows an "X accounts awaiting
+      email verification" hint linking to Users when unverifiedUsers > 0),
+      range-aware registration trend area chart, top sessions list, open
+      feedback & platform users shortcut cards, expo performance table with
+      Manage links. Auto-refreshes on real-time data events.
+
+  pages/admin/Expos.jsx
+      Expo management list: search, status filter (Draft, Published, Ongoing,
+      Completed, Cancelled), create/edit expo modal (title, theme, location,
+      dates, status, cover image upload or URL, description), open workspace
+      ("Manage"), edit and delete.
+
+  pages/admin/ExpoManage.jsx
+      Expo workspace with 5 tabs:
+        Overview      - edit expo details & publish status (cover image upload
+                        or URL via ImageUpload)
+        Floor plan    - generate booth grid, select/edit/delete booth, assign
+                        or release booths for approved exhibitors
+        Applications  - filter & review exhibitor applications; review modal
+                        shows website and uploaded documents (open/download) +
+                        Approve/Reject with note (confetti on approval)
+        Schedule      - add/edit/delete sessions (speaker, topic, stage, times,
+                        capacity)
+        Analytics     - per-expo KPIs, session popularity, booth breakdown,
+                        booth traffic
+
+  pages/admin/Users.jsx
+      Platform account management: stat cards (Total accounts, Email
+      verified, Awaiting verification, Blocked), search by name/email/company,
+      role filter and account-status filter (All / Verified / Unverified /
+      Blocked). Table shows user, role, company, verification & blocked
+      badges, last login and actions: Message user, Resend verification email
+      (unverified only), Manually verify account (unverified only), Block
+      account / Unblock account, Delete user (with confirmation). Admin rows
+      have no block/delete actions. Updates live via useRefresh(["users"]).
+
+2.9 Client pages - Attendee (client/src/pages/attendee)
+--------------------------------------------------------------------------------
+  pages/attendee/Dashboard.jsx
+      Attendee home: greeting, stats (my expos, sessions booked, bookmarks,
+      upcoming sessions), "Next on your schedule", my expo registrations,
+      recommended expos.
+
+  pages/attendee/BrowseExpos.jsx
+      Browse & search expos (published/ongoing/completed) with status filter
+      and expo cards.
+
+  pages/attendee/ExpoDetail.jsx
+      Expo detail page for attendees & exhibitors: cover header, register /
+      cancel expo registration (with guards: expo must be active/published-
+      ongoing, registration open, idempotent), four tabs - Overview, Exhibitors
+      (search), Floor plan (booth details; approved exhibitors reserve/release
+      booths; "Apply to exhibit" modal for exhibitors with document upload),
+      Schedule. Gating explained in the UI: inactive expos show a closed
+      banner; unregistered attendees see a "Register for the expo to book
+      sessions" prompt; ended sessions show "Ended" and full sessions "Full"
+      with disabled actions; bookmarking stays available for signed-in users;
+      "My registration" / "My application" states displayed. Confetti on
+      success.
+
+  pages/attendee/Exhibitors.jsx
+      Exhibitor directory: search, filter by expo and category, company cards
+      with products, booths and links to profiles.
+
+  pages/attendee/ExhibitorDetail.jsx
+      Exhibitor profile page: company info, products/services, expo
+      participation, contact details (email/phone only for authenticated
+      users), "Message" action (also increments booth profile views).
+
+  pages/attendee/MySchedule.jsx
+      Attendee schedule: tabs "Booked sessions" (with Upcoming/Past badge,
+      "Add to calendar" .ics download, Cancel) and "Bookmarks" (Remove);
+      header "Export all (.ics)" for all upcoming booked sessions.
+
+2.10 Client pages - Exhibitor (client/src/pages/exhibitor)
+--------------------------------------------------------------------------------
+  pages/exhibitor/Dashboard.jsx
+      Exhibitor hub: stats (applications, approved, pending, booths
+      assigned), "My booths" panel with edit booth details modal (description,
+      products, staff) and release, company profile summary card, "My
+      applications" list with status/notes and withdraw option.
+
+  pages/exhibitor/Profile.jsx
+      Company profile editor (contact person, phone, company name, category,
+      description, products/services, website, **company logo uploaded via
+      ImageUpload** or URL), email verification status badge (Verified /
+      Pending), and change password form (current + new password with
+      confirmation; server re-issues the cookie and emails a confirmation).
+
+2.11 Client pages - Shared (client/src/pages/shared)
+--------------------------------------------------------------------------------
+  pages/shared/Messages.jsx
+      Real-time 1-to-1 chat: paginated conversation list ("Conversations",
+      Load more) with unread badges & last message preview; paginated chat
+      history with bubbles, timestamps, day separators and "Load older
+      messages"; "New chat" dialog with a searchable verified-user directory
+      (useDirectory -> /users/directory); message read receipts (single check
+      = sent, double check "Read" = read); live append of incoming messages
+      (es:message), live read receipt updates (es:read), deep link
+      ?to=<userId>, mobile list/chat switching.
+
+  pages/shared/Feedback.jsx
+      Feedback & support: users submit Suggestion / Issue / Question with
+      optional related expo and see their submissions + status/reply; admin
+      sees all submissions with status filter, "Respond" modal (status +
+      reply) and triggers "Feedback resolved" notification.
+
+================================================================================
+3. SERVER (EXPRESS + MONGODB API + SOCKET.IO - RUNS ON http://localhost:5000)
+================================================================================
+3.1 Server root files
+--------------------------------------------------------------------------------
+  server/package.json
+      Backend dependencies & scripts:
+        dev     = nodemon src/server.js
+        start   = node src/server.js
+        seed    = node src/seed.js
+        backup  = node src/backup.js
+        restore = node src/backup.js --restore
+      Dependencies: Express 5, Mongoose 9, Socket.IO 4, jsonwebtoken,
+      bcryptjs, cookie-parser, cors, dotenv, helmet, express-rate-limit, zod,
+      multer, nodemailer.
+
+  server/package-lock.json
+      Exact locked versions of backend packages.
+
+  server/.env
+      Local environment configuration shipped with the project (local
+      development defaults only):
+        PORT=5000
+        MONGODB_URI=mongodb://127.0.0.1:27017/eventsphere
+        JWT_SECRET=eventsphere_super_secret_key_change_me_2026
+        JWT_EXPIRES_IN=7d
+        CLIENT_URL=http://localhost:5173
+        NODE_ENV=development
+        MAIL_COMPANY_NAME=EventSphere Management
+        MAIL_FROM="EventSphere Management" <no-reply@eventsphere.com>
+        SERVER_URL=http://localhost:5000
+        SMTP_HOST= / SMTP_PORT=587 / SMTP_SECURE=false / SMTP_USER= / SMTP_PASS=
+      SMTP values are blank on purpose: development uses a Nodemailer Ethereal
+      test inbox + server/emails-outbox/ automatically. Replace all secrets and
+      configure real SMTP before production.
+
+  server/.env.example
+      Template of the environment file (placeholder JWT secret, documented
+      mail/SMTP keys, SERVER_URL). Copy to server/.env if it is missing.
+
+3.2 Server entry, scripts & utilities (server/src)
+--------------------------------------------------------------------------------
+  server/src/server.js
+      Starts Express app and HTTP server: Helmet security headers
+      (crossOriginResourcePolicy: cross-origin so /uploads embeds anywhere),
+      CORS restricted to CLIENT_URL + localhost/127.0.0.1:5173/4173 with
+      credentials, cookie-parser, JSON body limit 2mb, static /uploads
+      (7-day cache, files outside src), /api/health endpoint, mounts all /api
+      routes, attaches Socket.IO with cookie/Bearer handshake auth and
+      personal rooms (user:<id>), connects MongoDB and listens on PORT.
+      Logs dev-email mode and warns when production has no SMTP configured.
+
+  server/src/config/db.js
+      Mongoose connection helper (MONGODB_URI or default
+      mongodb://127.0.0.1:27017/eventsphere); exits with a clear message on
+      failure.
+
+  server/src/seed.js
+      Wipes and re-creates the full sample dataset (11 collections including
+      boothviews): 19 users (1 organizer, 6 exhibitors, 12 attendees - ALL
+      marked isVerified with back-dated createdAt/verifiedAt/lastLoginAt so
+      the seeded logins work immediately), 5 expos with cover images (3
+      published, 1 completed 4 days ago, 1 draft hidden from public),
+      45 booths, 15 exhibitor applications, 16 sessions, 72 registrations,
+      8 bookmarks, 18 messages, 5 feedback entries, 27 persisted
+      notifications and 0 boothviews = 230 documents across 10 populated
+      collections. Prints a short summary of the seeded accounts (pointing to
+      README.md -> Seeded accounts) and counts. Dates are relative to the day
+      you run it.
+
+  server/src/backup.js
+      Database backup/restore CLI using MongoDB Extended JSON (ObjectIds and
+      Dates survive):
+        npm run backup  -> exports 11 collections + manifest.json to
+                           ../database/eventsphere-backup/
+        npm run restore -> drops the collections and re-imports that backup.
+
+  server/src/assets/logo.png
+      EventSphere logo raster (256 px) sent as an inline CID attachment
+      (cid:eventsphere-logo) in every transactional email so the brand shows
+      even when remote images are blocked.
+
+  server/src/utils/asyncHandler.js
+      Wraps async route handlers and forwards errors to Express error
+      middleware.
+
+  server/src/utils/email.js
+      Transactional email service (Nodemailer):
+        - Branded responsive HTML templates + plain-text fallback with company
+          name (MAIL_COMPANY_NAME), inline CID logo, gradient header, CTA
+          button and footer: verification email, welcome email, password reset
+          email, password-changed confirmation email.
+        - Delivery mode: real SMTP when SMTP_HOST + SMTP_USER + SMTP_PASS are
+          set (port 465 / SMTP_SECURE=true uses TLS); otherwise in development
+          a Nodemailer Ethereal test account is created automatically and each
+          rendered HTML email is also written to server/emails-outbox/; in
+          production without SMTP sending is skipped with a warning.
+        - devMailFields() adds devVerifyUrl / devResetUrl / devPreviewUrl only
+          when NODE_ENV !== "production".
+
+  server/src/utils/expoStatus.js
+      Date-aware expo status helpers (derives ongoing/completed from dates
+      where needed, keeps draft/cancelled semantics).
+
+  server/src/utils/generateToken.js
+      Creates a signed JWT for a user id using JWT_SECRET / JWT_EXPIRES_IN.
+
+  server/src/utils/notify.js
+      Real-time helpers:
+        notifyUser(req, userId, title, message, extra) - persists a
+        Notification document for the user and emits a personal "notification"
+        event to the user's Socket.IO room (extra may contain a deep "link",
+        type, etc.).
+        broadcastChange(req, scope, payload) - emits "data:changed" so
+        connected dashboards auto-refresh.
+
+3.3 Server middleware (server/src/middleware)
+--------------------------------------------------------------------------------
+  middleware/auth.js
+      Token extraction from httpOnly cookie es_token (or Authorization:
+      Bearer fallback). protect rejects missing/invalid tokens, tokens issued
+      before passwordChangedAt, unverified accounts (403 EMAIL_NOT_VERIFIED)
+      and blocked accounts (403 ACCOUNT_BLOCKED), then loads the user.
+      optionalAuth attaches the user when a valid token exists (public routes
+      with personalization). authorize(...roles) is the role guard (403).
+
+  middleware/error.js
+      notFound handler (404 JSON "Route not found") and central errorHandler:
+      formats CastError (bad ObjectId -> 404), ValidationError, duplicate key
+      (409), Multer file-size/type errors as clean JSON messages; includes
+      stack only outside production.
+
+  middleware/rateLimit.js
+      express-rate-limit configurations (named export):
+        apiLimiter     1500 requests / 15 min per IP (all /api)
+        authLimiter    120 registration requests / 15 min
+        loginLimiter   25 FAILED logins / 15 min (successful logins skipped)
+        sensitiveLimiter 40 requests / 15 min for resend-verification,
+                        forgot-password and reset-password
+      TRUST_PROXY=true enables correct client IPs behind a reverse proxy.
+
+  middleware/upload.js
+      Multer disk storage into server/uploads with generated unique filenames
+      (img_<ts>_<hex>.<ext> / doc_<ts>_<hex>.<ext>), MIME allow-lists and size
+      limits: uploadImage (JPG/PNG/WEBP/GIF, 3 MB) and uploadDocument
+      (PDF/DOC/DOCX/TXT/JPG/PNG/WEBP/GIF, 8 MB). Disallowed types are rejected
+      before writing to disk.
+
+  middleware/validate.js
+      Zod request validation schemas + validateBody middleware:
+      registerSchema (name 2-80, email, password min 8 with a letter and a
+      number, role attendee/exhibitor, optional phone/company fields),
+      loginSchema, forgotPasswordSchema, resetPasswordSchema (password rule),
+      resendVerificationSchema, changePasswordSchema, profileSchema (URL or
+      /uploads/ path for logoUrl, website validation).
+
+3.4 Server models (server/src/models - Mongoose schemas)
+--------------------------------------------------------------------------------
+  User.js                 name, email (unique, lowercase), password (bcrypt
+                          hash, select:false), phone, role (admin/exhibitor/
+                          attendee), isVerified, isBlocked, verificationToken
+                          (SHA-256 hash, select:false) + expiry + sentAt,
+                          verifiedAt, lastLoginAt, resetPasswordToken (hash) +
+                          expiry, passwordChangedAt, company subdocument
+                          (name, category, description, products, website,
+                          logoUrl, staff). toPublic() hides private fields.
+  Expo.js                 title, theme, description, location, startDate,
+                          endDate, status (draft/published/ongoing/completed/
+                          cancelled), registrationOpen, coverImage, organizer.
+  Booth.js                expo, number, hall, size, price, status (available/
+                          reserved/allocated), exhibitor, description,
+                          products, staff, views.
+  BoothView.js            booth + user (unique pair) - honest unique booth
+                          traffic analytics.
+  ExhibitorApplication.js expo, exhibitor, companyName, description,
+                          productsServices, website, documents [urls], status
+                          (pending/approved/rejected), adminNote, booth.
+  Session.js              expo, title, description, speaker, speakerTitle,
+                          topic, location, startTime, endTime, capacity.
+  Registration.js         user, expo, session (nullable), type (expo/session),
+                          status (confirmed/cancelled); unique index per user
+                          + expo + session.
+  Bookmark.js             user + session unique bookmark.
+  Message.js              sender, receiver, content, read, readAt, timestamps.
+  Feedback.js             user, type (suggestion/issue/question), subject,
+                          message, expo, status (open/in-progress/resolved),
+                          adminReply.
+  Notification.js         user, title, message, link, type, read - persisted
+                          per-user notifications (latest 50 returned).
+
+3.5 Server controllers (server/src/controllers)
+--------------------------------------------------------------------------------
+  authController.js
+      register (creates UNVERIFIED user, hashes password, stores SHA-256
+      verification token with 24h expiry, sends verification email, no
+      cookie), resendVerification (generic response, 60s cooldown, rotates
+      token), verifyEmail (validates unhashed token, marks verified, clears
+      token, creates welcome Notification, sets cookie, sends welcome email
+      async), login (rejects blocked 403 ACCOUNT_BLOCKED and unverified 403
+      EMAIL_NOT_VERIFIED, updates lastLoginAt, sets httpOnly cookie),
+      logout (clears cookie), getMe, updateProfile, changePassword (verifies
+      current, enforces new password rule, invalidates old tokens via
+      passwordChangedAt, re-issues cookie, emails confirmation),
+      forgotPassword (hashed 15-min single-use reset token, generic response,
+      emails reset link; marks unverified accounts verified when the reset is
+      completed), resetPassword (sets new password + emails confirmation).
+
+  expoController.js
+      getExpos (public; drafts hidden from non-admin; search/status filters),
+      getExpo (details + stats + myRegistration + myApplication; drafts 404
+      for non-admins), createExpo, updateExpo, deleteExpo (cascades booths,
+      booth views, sessions, applications, registrations, bookmarks),
+      registerForExpo (attendee; published/ongoing + registrationOpen;
+      idempotent), cancelExpoRegistration (also removes that expo's session
+      bookings).
+
+  boothController.js
+      getBoothsByExpo, createBooth, generateBoothGrid, updateBooth,
+      deleteBooth (cascades booth views), updateBoothDetails, reserveBooth
+      (exhibitor; requires approved application for that expo; notifies
+      organizer), assignBooth (admin; notifies exhibitor), releaseBooth
+      (admin any / exhibitor own), trackBoothView (unique per user; used by
+      analytics).
+
+  applicationController.js
+      getApplications (admin all or ?expo=; exhibitor own), createApplication
+      (notifies organizers with expo link; stores uploaded document URLs),
+      updateApplicationStatus (approve/reject with adminNote; notifies
+      exhibitor with /app link and broadcast), deleteApplication (withdraw own
+      pending application).
+
+  sessionController.js
+      getSessionsByExpo (with confirmed registration counts +
+      myRegistered/isBookmarked; drafts hidden), createSession, updateSession,
+      deleteSession (removes its registrations/bookmarks), registerSession
+      (attendee: registered for that expo, expo published/ongoing, session
+      not ended, capacity check, duplicates rejected), unregisterSession,
+      addBookmark, removeBookmark, getMySchedule (booked + bookmarked
+      sessions).
+
+  registrationController.js
+      getMyRegistrations ({ expos, sessions } for current user).
+
+  exhibitorController.js
+      getExhibitors (public directory of approved/pending exhibitors with
+      search, expo and category filters; contact details only for signed-in
+      users), getExhibitorById (profile + active expo participation/booth;
+      tracked with BoothView).
+
+  messageController.js
+      getConversations (paginated conversation list with last message and
+      unread counts; array when no page param), getUnreadCount,
+      getMessagesWith (paginated history with ?before=&limit=, marks received
+      messages read, emits "message:read" to the peer), sendMessage (validates
+      recipient, blocks, 2000-char limit; saves message, emits "message:new"
+      to both users and persists a message notification with link
+      /app/messages?to=<senderId>).
+
+  feedbackController.js
+      createFeedback, getFeedback (admin all with user; others own),
+      updateFeedback (admin status/reply; resolving notifies author with link
+      /app/feedback).
+
+  notificationController.js
+      getNotifications (latest 50 + unread count for current user),
+      markAllRead, markOneRead, deleteNotification, clearNotifications.
+
+  uploadController.js
+      uploadImageFile, uploadDocumentFile (returns { url, filename,
+      originalName, size, mimetype }; URL built from SERVER_URL or request
+      host), deleteUploadedFile (ownership: admins any file; other users only
+      files they uploaded in this server run or referenced by their own
+      company logo / exhibitor applications; 403 otherwise).
+
+  userController.js
+      getUsers (admin list with pagination support, filters role/search/
+      verified/blocked; public-safe user objects), getDirectory (verified,
+      unblocked users except self, max 40, for the new-chat picker),
+      getPublicUser (minimal profile for chat header), updateUser (admin),
+      setUserBlocked (admin; cannot block admins/self; notifies user),
+      verifyUserByAdmin (admin manual verify; clears token; notifies user),
+      deleteUser (admin; cannot delete admins; cascades applications, booth
+      reservations, registrations, bookmarks, messages, notifications,
+      feedback and booth views).
+
+  analyticsController.js
+      getOverview (?days=7|30|90|365; invalid falls back to 7): platform
+      totals including unverifiedUsers and openFeedback, daily registration
+      trend for the range, top sessions, expo performance (booth views,
+      occupancy, registrations, sessions). exportOverviewCsv: same data as a
+      CSV attachment eventsphere-analytics-<days>d.csv. getExpoAnalytics
+      (per-expo registrations, exhibitors, booth stats, session popularity,
+      booth traffic).
+
+3.6 Server routes (server/src/routes)
+--------------------------------------------------------------------------------
+  index.js               Combines all route modules under /api.
+  authRoutes.js          /api/auth           register, verify-email/:token,
+                                             resend-verification, login, logout,
+                                             forgot-password, reset-password/:token,
+                                             me, profile, password
+                                             (with validation + rate limits)
+  expoRoutes.js          /api/expos          CRUD, register/cancel, nested
+                                             booths (+ generate), nested sessions
+  boothRoutes.js         /api/booths         update, delete, reserve, assign,
+                                             release, details, view
+  applicationRoutes.js   /api/applications   list, create, status review,
+                                             withdraw
+  sessionRoutes.js       /api/sessions       mine, update, delete, register/
+                                             unregister, bookmark add/remove
+  registrationRoutes.js  /api/registrations  mine
+  exhibitorRoutes.js     /api/exhibitors     directory, profile
+  messageRoutes.js       /api/messages       conversations, unread/count,
+                                             :userId history, send
+  feedbackRoutes.js      /api/feedback       submit, list, admin update
+  analyticsRoutes.js     /api/analytics      overview, export (CSV), expo/:id
+                                             (admin only)
+  userRoutes.js          /api/users          directory, admin list, :id,
+                                             update, block, verify, delete
+  notificationRoutes.js  /api/notifications  list, read-all, :id/read, :id,
+                                             clear all
+  uploadRoutes.js        /api/uploads        image, document, :filename delete
+
+================================================================================
+4. DATABASE BACKUP (database/eventsphere-backup)
+================================================================================
+Clean seeded database exported with MongoDB Extended JSON. Used by
+`npm run restore` in server/ (10 populated collections, 230 documents +
+empty boothviews collection + manifest = 12 files). Also useful as a
+reference for the data created by `npm run seed`.
+
+  manifest.json               Export metadata (database, exportedAt, per-
+                              collection document counts)
+  users.json                  19 users (1 organizer, 6 exhibitors, 12
+                              attendees - all verified)
+  expos.json                  5 expos (3 published, 1 completed, 1 draft)
+  booths.json                 45 booths (available/reserved/allocated)
+  exhibitorapplications.json  15 applications (6 approved, 4 pending, 5
+                              rejected)
+  sessions.json               16 sessions across all five expos
+  registrations.json          72 registrations (22 expo + 50 session bookings)
+  bookmarks.json              8 session bookmarks
+  messages.json               18 chat messages (with read states)
+  feedbacks.json              5 feedback items (open/in-progress/resolved)
+  notifications.json          27 persisted notifications
+  boothviews.json             0 booth views (empty array - schema placeholder
+                              for unique booth traffic tracking)
+
+================================================================================
+5. EVERYTHING NEEDED IS INSIDE THIS PROJECT
+================================================================================
+  - All frontend source, components, images, logo and styles: inside client/
+  - All backend source, models, controllers, routes, .env, logo asset: inside
+    server/
+  - Clean seeded database backup + manifest: inside database/
+  - Guides and docs: inside project root (README.md + 2 TXT guides)
+  - Submission ZIP: inside project root (EventSphere-Management-eProject.zip)
+
+  Files NOT inside the project (and not needed):
+    - Development/test scripts and screenshots used while testing were kept in
+      the computer's temporary folder and are NOT referenced by the code.
+    - node_modules and client/dist are generated automatically on each computer
+      by `npm install` and `npm run build`.
+    - server/uploads/ and server/emails-outbox/ are runtime folders created on
+      demand (uploaded files / development email HTML copies) and excluded from
+      the delivered ZIP.
+
+  To run the project on any computer:
+    Read EventSphere-Run-Setup-Guide.txt (step-by-step) or the Quick Start
+    section of README.md.
+
+  To use the app after it is running:
+    Read EventSphere-User-Guide.txt.
+
+================================================================================
+                              END OF FILE INDEX
+================================================================================

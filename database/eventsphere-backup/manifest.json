@@ -1,0 +1,17 @@
+{
+  "database": "eventsphere",
+  "exportedAt": "2026-12-21T14:46:00.984Z",
+  "collections": [
+    "users: 19 documents",
+    "expos: 5 documents",
+    "booths: 45 documents",
+    "exhibitorapplications: 15 documents",
+    "sessions: 16 documents",
+    "registrations: 72 documents",
+    "bookmarks: 8 documents",
+    "messages: 18 documents",
+    "feedbacks: 5 documents",
+    "notifications: 27 documents",
+    "boothviews: 0 documents"
+  ]
+}
