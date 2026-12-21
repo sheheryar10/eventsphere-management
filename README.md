@@ -35,7 +35,7 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) expo & event management
 
 - **Role-based access control** — three roles (`admin` / organizer, `exhibitor`, `attendee`) enforced on every API route and React route.
 - **Verified-account authentication** — bcrypt-hashed passwords, **email verification required before login**, a 24-hour single-use verification link, resend with a 60-second cooldown, a **15-minute single-use password reset link**, and confirmation emails after password changes.
-- **Real transactional email** — Nodemailer with a branded HTML template (company name, inline CID logo `server/src/assets/logo.png`, gradient header, CTA button, plain-text fallback). Real SMTP delivery in production; in development it uses a Nodemailer **Ethereal** test inbox (with preview URL) and always saves the rendered HTML to `server/emails-outbox/` — so you can open and test every email locally even with no SMTP credentials.
+- **Real transactional email** — Nodemailer (SMTP) with a branded HTML template (company name, inline CID logo `server/src/assets/logo.png`, gradient header, CTA button, plain-text fallback), plus an optional **Brevo HTTPS API** mode (`BREVO_API_KEY`, port 443) for hosts that block outbound SMTP ports. In development it uses a Nodemailer **Ethereal** test inbox (with preview URL) and always saves the rendered HTML to `server/emails-outbox/` — so you can open and test every email locally even with no credentials.
 - **Secure sessions** — JWT stored in an **httpOnly cookie** (`es_token`, `Secure` + `SameSite=None` in production, `SameSite=Lax` in development), `withCredentials` on Axios and Socket.IO. Old tokens are rejected after a password change; blocked accounts are rejected immediately.
 - **Expo management (CRUD)** — draft → published → ongoing → completed / cancelled workflow, registration-open flag, cover image **upload** (JPG/PNG/WEBP/GIF up to 3 MB) or URL, theme and description.
 - **Interactive booth floor plan** — organizers generate booth grids per expo (`rows × cols`), edit booth number / hall / size / price, add or delete booths, **assign / release** booths for approved exhibitors, and view a colour-coded floor plan (Available · Reserved · Allocated). Exhibitors with an approved application reserve/release an available booth themselves.
@@ -65,7 +65,7 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) expo & event management
 | Frontend | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Socket.IO Client, Recharts, lucide-react, date-fns |
 | Backend | Node.js (ES Modules), Express 5, Mongoose 9, Socket.IO 4, JWT (`jsonwebtoken`), `bcryptjs`, `cookie-parser`, `cors`, `dotenv`, `helmet`, `express-rate-limit`, `zod`, `multer`, `nodemailer` |
 | Database | MongoDB (local `mongodb://127.0.0.1:27017/eventsphere` or Atlas) |
-| Email | Nodemailer — real SMTP in production, Ethereal test inbox + local HTML outbox in development |
+| Email | Nodemailer SMTP or Brevo HTTPS API in production, Ethereal test inbox + local HTML outbox in development |
 | Dev Tools | nodemon, Vite dev server |
 
 ---
@@ -151,7 +151,8 @@ sh ep/
 │   │   ├── models/              # User, Expo, Booth, ExhibitorApplication, Session, Registration,
 │   │   │                        # Bookmark, Message, Feedback, Notification, BoothView
 │   │   ├── routes/              # /api/* route definitions (incl. notifications and uploads)
-│   │   ├── utils/               # asyncHandler, email (branded templates + Nodemailer), expoStatus,
+│   │   ├── utils/               # asyncHandler, email (branded templates + Nodemailer + Brevo HTTPS API),
+│   │   │                        # fileStore (disk / MongoDB GridFS upload storage), expoStatus,
 │   │   │                        # generateToken, notify (socket events + persisted notifications)
 │   │   ├── backup.js            # Database backup / restore utility
 │   │   ├── seed.js              # Database seeder (realistic sample accounts, expos and activity)
@@ -212,6 +213,8 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASS=
+# Optional (production): BREVO_API_KEY= sends email over Brevo's HTTPS API (for hosts that block SMTP ports).
+# Optional: UPLOAD_STORAGE=gridfs|disk (default: disk in development, gridfs in production).
 ```
 
 ```env
@@ -259,19 +262,21 @@ npm run preview -- --port 5173
 | `JWT_SECRET` | server | `dev_secret` fallback | Secret used to sign JWTs — **set a strong random value in production** |
 | `JWT_EXPIRES_IN` | server | `7d` | Token lifetime (also matches the session cookie max-age) |
 | `CLIENT_URL` | server | `http://localhost:5173` | Allowed CORS origin + base URL used in email links |
-| `NODE_ENV` | server | `development` | `production` enables secure cross-site cookies, hides dev email links and requires SMTP config |
-| `SERVER_URL` | server | request host | Public base URL used to build uploaded file URLs (`<SERVER_URL>/uploads/<file>`) |
+| `NODE_ENV` | server | `development` | `production` enables secure cross-site cookies, hides dev email links, stores uploads in GridFS and expects an email provider (`SMTP_*` or `BREVO_API_KEY`) |
+| `SERVER_URL` | server | request host | Public base URL used to build uploaded file URLs (`<SERVER_URL>/uploads/<file>`) and the hosted email logo (`<SERVER_URL>/api/branding/logo`) |
 | `TRUST_PROXY` | server | unset | Set to `true` behind a reverse proxy (Render/Railway/Nginx) so rate limiting sees real client IPs |
 | `MAIL_COMPANY_NAME` | server | `EventSphere Management` | Company/brand name shown in email headers, footer and copy |
-| `MAIL_FROM` | server | `"EventSphere Management" <no-reply@eventsphere.com>` | Sender name + address for transactional emails (domain must be verified with your SMTP provider) |
-| `SMTP_HOST` | server | blank | SMTP server host (e.g. `smtp.gmail.com`, `smtp-relay.brevo.com`) — required in production |
+| `MAIL_FROM` | server | `"EventSphere Management" <no-reply@eventsphere.com>` | Sender name + address for transactional emails (must be allowed/verified with your email provider) |
+| `SMTP_HOST` | server | blank | SMTP server host (e.g. `smtp.gmail.com`, `smtp-relay.brevo.com`) — not needed when `BREVO_API_KEY` is set |
 | `SMTP_PORT` | server | `587` | SMTP port (`587` STARTTLS or `465` TLS) |
 | `SMTP_SECURE` | server | `false` | `true` for implicit TLS (port 465); ignored/auto-true when port is 465 |
 | `SMTP_USER` | server | blank | SMTP username |
 | `SMTP_PASS` | server | blank | SMTP password / app password / API key |
+| `BREVO_API_KEY` | server | blank | Optional. Brevo transactional API key (v3). When set it takes priority over SMTP and sends email over HTTPS (port 443), which works on hosts that block outbound SMTP ports such as Render free web services |
+| `UPLOAD_STORAGE` | server | blank | `gridfs` or `disk`. Blank = `disk` in development (`server/uploads/`) and `gridfs` in production (MongoDB). Use `disk` on a VPS or paid host with a persistent disk |
 | `VITE_API_URL` | client | `http://localhost:5000/api` | Base URL of the API; Socket.IO uses the same host without `/api` |
 
-Only `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` all being set activates real SMTP delivery. `SMTP_SECURE=true` or `SMTP_PORT=465` selects TLS.
+Real SMTP delivery activates when `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` are all set (`SMTP_SECURE=true` or `SMTP_PORT=465` selects TLS). If `BREVO_API_KEY` is set, email goes through Brevo's HTTPS API instead — no SMTP ports are needed.
 
 ---
 
@@ -292,9 +297,10 @@ Emails are built in `server/src/utils/email.js` with a responsive branded HTML t
 
 ### How delivery mode is chosen
 
-1. **SMTP configured** (`SMTP_HOST` + `SMTP_USER` + `SMTP_PASS`): every email is delivered through your provider (Gmail app password, Brevo, SendGrid, Mailgun, Zoho, Amazon SES SMTP, etc.). If delivery fails the error is logged and the API response reports `emailSent: false`; the stored account/token flow still works.
-2. **No SMTP + `NODE_ENV=development`**: a Nodemailer **Ethereal** test account is created automatically; emails are accepted by Ethereal and the preview URL is logged and returned to the dev UI. Every rendered email is also saved as an HTML file in `server/emails-outbox/` (created on demand), so you can open it offline — no real inbox is used.
-3. **No SMTP + production**: sending is skipped (the server logs a startup warning). Configure SMTP before deploying.
+1. **Brevo HTTPS API configured** (`BREVO_API_KEY`): every email is sent through `POST https://api.brevo.com/v3/smtp/email` over port 443 (the logo is loaded from `<SERVER_URL>/api/branding/logo`). Use this on hosts that block outbound SMTP ports (e.g. Render free web services). `MAIL_FROM` must be a verified sender in Brevo.
+2. **SMTP configured** (`SMTP_HOST` + `SMTP_USER` + `SMTP_PASS`): every email is delivered through your provider (Gmail app password, Brevo SMTP, SendGrid, Mailgun, Zoho, Amazon SES SMTP, etc.). If delivery fails the error is logged and the API response reports `emailSent: false`; the stored account/token flow still works.
+3. **No email provider + `NODE_ENV=development`**: a Nodemailer **Ethereal** test account is created automatically; emails are accepted by Ethereal and the preview URL is logged and returned to the dev UI. Every rendered email is also saved as an HTML file in `server/emails-outbox/` (created on demand), so you can open it offline — no real inbox is used.
+4. **No email provider + production**: sending is skipped (the server logs a startup warning). Configure `BREVO_API_KEY` or SMTP before deploying.
 
 ### Development helpers (never exposed in production)
 
@@ -326,9 +332,13 @@ SMTP_SECURE=false
 SMTP_USER=your_brevo_login
 SMTP_PASS=your_brevo_smtp_key
 MAIL_FROM="EventSphere Management" <no-reply@yourverifieddomain.com>
+
+# Brevo HTTPS API (works on hosts that block SMTP ports, e.g. Render free web services)
+BREVO_API_KEY=xkeysib-your-brevo-api-key
+MAIL_FROM="EventSphere Management" <youraddress@gmail.com>
 ```
 
-> Set `MAIL_FROM` to an address/domain your SMTP provider allows. With Gmail, the From address should normally match the authenticated Gmail account.
+> Set `MAIL_FROM` to an address/domain your email provider allows. With Gmail, the From address should normally match the authenticated Gmail account. With Brevo, verify the sender address/domain in Brevo first. When `BREVO_API_KEY` is set it takes priority over the `SMTP_*` variables.
 
 ---
 
@@ -567,7 +577,7 @@ The Socket.IO server runs on the same HTTP server/port as the REST API (`http://
 
 ## File Uploads
 
-- Stored in `server/uploads/` (created automatically) and served from `/uploads/<filename>` by Express static middleware with a 7-day cache.
+- **Storage location** — `UPLOAD_STORAGE` selects it: in development files go to `server/uploads/` (default) and are served by Express static middleware with a 7-day cache. In production (`NODE_ENV=production`) the default is **MongoDB GridFS** (`uploads.files` + `uploads.chunks` in the app database), streamed from `/uploads/<filename>` with the same cache header — so uploads survive restarts and redeploys on hosts without a persistent disk. Set `UPLOAD_STORAGE=disk` to force local disk storage (VPS, or a paid host with a mounted disk); `UPLOAD_STORAGE=gridfs` forces GridFS in development too. Both modes share the same `/uploads/<filename>` URLs and API.
 - Filenames are generated as `img_<timestamp>_<randomhex><ext>` or `doc_<timestamp>_<randomhex><ext>`.
 - **Images** (expo covers, company logos): JPG, PNG, WEBP, GIF — max **3 MB**, single file.
 - **Documents** (exhibitor applications): PDF, DOC, DOCX, TXT, JPG, PNG, WEBP, GIF — max **8 MB** each; the UI attaches up to **8** files per application.
@@ -592,8 +602,8 @@ npm run seed       # wipe and rebuild fresh sample data (then optionally npm run
 
 - `backup.js` uses the raw MongoDB driver with Extended JSON so `ObjectId` and `Date` values survive a round trip.
 - Collections covered: `users`, `expos`, `booths`, `exhibitorapplications`, `sessions`, `registrations`, `bookmarks`, `messages`, `feedbacks`, `notifications`, `boothviews`.
-- `seed.js` wipes all of those collections (including `boothviews`) before inserting fresh sample data.
-- Run `npm run backup` after customising the sample data if you want `npm run restore` to bring those changes back later.
+- `seed.js` wipes all of those collections (including `boothviews` and any GridFS uploads) before inserting fresh sample data.
+- Run `npm run backup` after customising the sample data if you want `npm run restore` to bring those changes back later. The JSON backup covers database records; uploaded files live in `server/uploads/` (disk mode) or GridFS (production) and are not part of the JSON export.
 
 ---
 

@@ -1120,7 +1120,8 @@ Step 17 - Guide modal, analytics & mobile view
     (single tick Sent -> double tick Read).
   - Real file uploads through Multer: expo cover images and company logos
     (max 3 MB) plus application supporting documents (max 8 MB each) stored in
-    server/uploads/ and served from /uploads/...; client-side previews,
+    server/uploads/ (development) or MongoDB GridFS (production) and served
+    from /uploads/...; client-side previews,
     progress states, removal and ownership-checked deletion.
   - Organizer analytics with 7/30/90/365-day ranges, CSV export and a
     verification-status hint; admin user management with stat cards, search,
@@ -1179,9 +1180,10 @@ Step 17 - Guide modal, analytics & mobile view
                                             inbox, NOT real delivery. Use "View
                                             sent email" or open the HTML file
                                             in server/emails-outbox/. For real
-                                            inboxes configure SMTP_* in
-                                            server/.env and restart backend
-                                            (see Setup Guide section 14).
+                                            inboxes configure SMTP_* or
+                                            BREVO_API_KEY in server/.env and
+                                            restart backend (see Setup Guide
+                                            section 14).
   "Open reset page" / dev buttons missing   NODE_ENV=production hides dev
                                             links by design. Use development
                                             mode locally, or read the real

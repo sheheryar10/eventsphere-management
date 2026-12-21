@@ -256,6 +256,10 @@ Open a terminal and go into the `server` folder inside the project.
         SMTP_USER=
         SMTP_PASS=
 
+        # Optional (both blank by default):
+        BREVO_API_KEY=
+        UPLOAD_STORAGE=
+
     If `server/.env` is missing (for example if you copied files manually and
     hidden files were skipped):
       - Windows PowerShell:
@@ -282,7 +286,16 @@ Open a terminal and go into the `server` folder inside the project.
       SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS
                       -> real mail server settings. Leave ALL of them blank for
                          local development (Ethereal test inbox + local outbox).
-                         Fill them in for real inbox delivery (section 14).
+                         Fill them in for real inbox delivery (section 14.2).
+      BREVO_API_KEY   -> optional. When set, emails are sent through Brevo's
+                         HTTPS API (port 443) instead of SMTP and it takes
+                         priority over the SMTP_* values. Use it on hosts that
+                         block outbound SMTP ports (e.g. Render free web
+                         services) - see section 14.2 Option 1.
+      UPLOAD_STORAGE  -> optional: "gridfs" stores uploaded files in MongoDB,
+                         "disk" stores them in server/uploads/. Leave blank to
+                         use the default (disk in development, gridfs when
+                         NODE_ENV=production).
 
     Optional:
       TRUST_PROXY=true   -> set only when the backend runs behind a reverse
@@ -467,8 +480,8 @@ the `client` folder of the project:
         Messages click "New chat" to see the verified-user directory picker.
     [ ] Upload test: as exhibitor open My Profile -> Logo upload (JPG/PNG/
         WEBP/GIF up to 3 MB, or paste an /uploads/... URL / https image URL)
-        -> Save. The file is stored in server/uploads/ and shown in the
-        attendee Exhibitors directory.
+        -> Save. The file is stored in server/uploads/ (development) or MongoDB
+        GridFS (production) and shown in the attendee Exhibitors directory.
     [ ] MongoDB Compass (optional): connect to
         mongodb://127.0.0.1:27017 -> database `eventsphere` -> collections
         users, expos, booths, boothviews, notifications, etc.
@@ -681,12 +694,35 @@ with the EventSphere logo embedded inline):
       "View sent email" buttons. They are OMITTED when NODE_ENV=production.
     - Ethereal preview URLs are also printed in the backend terminal log.
 
-14.2 Real delivery (SMTP configured)
-    Fill ALL THREE of SMTP_HOST, SMTP_USER and SMTP_PASS (plus SMTP_PORT,
-    SMTP_SECURE and MAIL_FROM) in `server/.env`, then restart the backend.
-    The same emails are then delivered through your provider to real inboxes.
+14.2 Real delivery (Brevo HTTPS API or SMTP)
+    There are two ways to deliver real email. Choose ONE:
 
-    --- Gmail (use an App Password, NOT your normal password) ---
+    --- Option 1: Brevo HTTPS API (port 443) - recommended on free hosts ---
+      Use this when your host blocks outbound SMTP ports (Render free web
+      services block ports 25, 465 and 587) or when SMTP is blocked by your
+      network. Brevo has a free plan (300 emails/day).
+        1. Create a free account at brevo.com and verify your sender address
+           (Senders & Domains -> Senders -> add your email, click the
+           verification link Brevo emails you). A verified domain is optional.
+        2. Create an API key: SMTP & API -> API keys -> generate/copy a key
+           (starts with xkeysib-).
+        3. In server/.env set:
+               BREVO_API_KEY=xkeysib-your-brevo-api-key
+               MAIL_FROM="EventSphere Management" <youraddress@gmail.com>
+        4. Keep SERVER_URL set to the public backend URL - the email logo is
+           loaded from <SERVER_URL>/api/branding/logo in this mode.
+        5. Leave SMTP_HOST/SMTP_USER/SMTP_PASS blank. When BREVO_API_KEY is
+           set it takes priority over SMTP anyway. Restart the backend.
+      If Brevo rejects a request the backend logs
+      "[email] Brevo API failed to send ..." with the reason (for example an
+      unverified sender or a wrong API key) and the API still responds.
+
+    --- Option 2: SMTP ---
+      Fill ALL THREE of SMTP_HOST, SMTP_USER and SMTP_PASS (plus SMTP_PORT,
+      SMTP_SECURE and MAIL_FROM) in `server/.env`, then restart the backend.
+      The same emails are then delivered through your provider to real inboxes.
+
+    --- Gmail via SMTP (use an App Password, NOT your normal password) ---
       On your Google account: enable 2-Step Verification, then create an App
       Password (Google Account -> Security -> App passwords). Then:
           SMTP_HOST=smtp.gmail.com
@@ -712,11 +748,12 @@ with the EventSphere logo embedded inline):
     - After editing `.env`, restart the backend. Check the terminal: if
       delivery fails you will see an "[email] Failed to send ..." log line and
       the API still responds (the account/token flow keeps working).
-    - In production, if SMTP is missing the server logs a warning at startup
-      and registration/reset emails are not delivered - configure SMTP before
-      going live.
+    - In production, if no email provider is configured (SMTP_HOST + SMTP_USER
+      + SMTP_PASS all blank AND BREVO_API_KEY blank), the server logs a warning
+      at startup and registration/reset emails are not delivered - configure
+      one of the two options before going live.
 
-    Quick test with real SMTP: register a new account using a real email you
+    Quick test with real email: register a new account using a real email you
     own, open the inbox, click the verification link -> "Email verified!".
     Then test "Forgot password?" with the same address.
 
@@ -746,24 +783,40 @@ submission or hosting, here is how it works:
         - server/.env: set CLIENT_URL to your real frontend URL (https://...).
         - server/.env: set SERVER_URL to your real backend URL (https://...)
           so uploaded files resolve as <SERVER_URL>/uploads/<file>.
-        - server/.env: configure real SMTP (smtp host/port/secure/user/pass)
-          and MAIL_FROM (section 14.2) - REQUIRED for verification and reset
+        - server/.env: configure a real email provider - EITHER
+          BREVO_API_KEY + MAIL_FROM (HTTPS API, works on hosts that block
+          SMTP ports) OR SMTP_HOST/SMTP_PORT/SMTP_SECURE/SMTP_USER/SMTP_PASS
+          + MAIL_FROM (section 14.2). REQUIRED for verification and reset
           emails to reach users in production.
         - server/.env: set TRUST_PROXY=true when running behind a proxy/load
           balancer so rate limiting uses real client IPs.
-        - Make sure `server/uploads/` is on a persistent disk (uploads are
-          stored on local disk, not in MongoDB).
+        - Uploads: in production the default is UPLOAD_STORAGE=gridfs, so
+          uploaded files are kept in MongoDB and survive restarts/redeploys
+          even without a persistent disk. Set UPLOAD_STORAGE=disk only if you
+          run on a VPS or a paid host with a persistent disk mounted at
+          `server/uploads`.
 
   15.3 Typical free hosting combination (example):
         - Database : MongoDB Atlas (section 10)
-        - Backend  : Render / Railway / Fly.io -> set environment variables
-                     (MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL,
-                     SERVER_URL, NODE_ENV=production, MAIL_COMPANY_NAME,
-                     MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER,
-                     SMTP_PASS, TRUST_PROXY=true); Build command:
-                     `npm install`; Start command: `npm start`;
-                     Root directory: `server`; use a persistent disk mounted
-                     at `server/uploads` if available.
+        - Backend  : Render free web service (or Railway / Fly.io / VPS)
+                     -> Root directory: `server`; Build command: `npm install`;
+                     Start command: `npm start`; Health check path: /api/health.
+                     Environment variables:
+                         NODE_ENV=production
+                         MONGODB_URI=<Atlas connection string>
+                         JWT_SECRET=<long random secret>
+                         JWT_EXPIRES_IN=7d
+                         CLIENT_URL=https://your-frontend-url.vercel.app
+                         SERVER_URL=https://your-backend-url.onrender.com
+                         TRUST_PROXY=true
+                         MAIL_COMPANY_NAME=EventSphere Management
+                         MAIL_FROM="EventSphere Management" <youraddress@gmail.com>
+                         BREVO_API_KEY=<Brevo API key>
+                     (On Render FREE web services outbound SMTP ports 465/587
+                      are blocked and no persistent disk is available, so use
+                      BREVO_API_KEY and leave UPLOAD_STORAGE blank -> GridFS.
+                      On a paid instance / VPS with a disk you can use SMTP_*
+                      and UPLOAD_STORAGE=disk instead.)
         - Frontend : Vercel / Netlify -> Root directory: `client`;
                      Build command: `npm run build`; Output directory: `dist`;
                      Environment variable:
@@ -772,8 +825,9 @@ submission or hosting, here is how it works:
         - On the backend set:
               CLIENT_URL=https://your-frontend-url.vercel.app
               SERVER_URL=https://your-backend-url.onrender.com
-          so CORS, Socket.IO, email links and upload links all use the real
-          hosted URLs. Both URLs must be HTTPS (cookies are Secure).
+          so CORS, Socket.IO, email links, hosted email logo and upload
+          links all use the real hosted URLs. Both URLs must be HTTPS
+          (production cookies are Secure).
         - Run `npm run seed` once against Atlas (from your computer with
           MongoDB URI set in server/.env) so the hosted site has sample data.
         - After deploying, test: landing page + logo, login, new signup email
@@ -882,10 +936,12 @@ submission or hosting, here is how it works:
             server/emails-outbox/). Or SMTP is not configured / wrong.
     FIX   : For local testing use the "View sent email" / "View sent email"
             buttons or open the HTML file in `server/emails-outbox/`.
-            For real delivery fill SMTP_HOST, SMTP_PORT, SMTP_SECURE,
-            SMTP_USER, SMTP_PASS and MAIL_FROM in server/.env (section 14.2)
-            and restart the backend. Check the terminal for
-            "[email] Failed to send ..." messages and check spam/promotions.
+            For real delivery either set BREVO_API_KEY + MAIL_FROM (Brevo
+            HTTPS API, section 14.2 Option 1) or fill SMTP_HOST, SMTP_PORT,
+            SMTP_SECURE, SMTP_USER, SMTP_PASS and MAIL_FROM (section 14.2
+            Option 2) in server/.env and restart the backend. Check the
+            terminal for "[email] Failed to send ..." or
+            "[email] Brevo API failed ..." messages and check spam/promotions.
 
 (14) Emails fail with Gmail/Outlook/Brevo ("Invalid login", "535", "auth")
     CAUSE : Normal account password used instead of an app password, wrong
@@ -951,8 +1007,12 @@ submission or hosting, here is how it works:
             server/uploads was wiped while the database still references the
             old files.
     FIX   : Set SERVER_URL to the exact backend base URL (no /api), restart
-            backend. Re-upload files if server/uploads was deleted (the DB
-            only stores the URL).
+            backend. Re-upload files if the stored files were deleted (the DB
+            only stores the URL). In development files live in server/uploads/;
+            in production the default is MongoDB GridFS (uploads.files /
+            uploads.chunks), which `npm run seed` wipes along with the data.
+            On multipart uploads > 8 MB the platform proxy may reject the
+            request before it reaches the app.
 
 (22) "Add to calendar" / "Export all (.ics)" download blocked
     CAUSE : Browser blocks multiple automatic downloads from localhost.
@@ -1001,6 +1061,18 @@ submission or hosting, here is how it works:
         - client:  npm run dev
         - Optional cleanup: empty `server/uploads/` and `server/emails-outbox/`.
         - Browser: open http://localhost:5173 with Ctrl + F5.
+
+(29) Deployed on Render free: emails time out / uploaded files disappear
+    CAUSE : Render free web services cannot send outbound traffic on SMTP
+            ports 25, 465 and 587, and their filesystem is wiped on every
+            restart/redeploy (persistent disks need a paid instance).
+            The log shows Nodemailer ETIMEDOUT / connection timeout.
+    FIX   : Use the Brevo HTTPS API instead of SMTP: set BREVO_API_KEY and
+            MAIL_FROM (a verified sender in Brevo) and leave SMTP_* blank
+            (section 14.2 Option 1). Uploads already use MongoDB GridFS in
+            production (UPLOAD_STORAGE blank), so images and documents
+            survive restarts automatically. On a paid instance or a VPS you
+            can use SMTP_* and (optionally) UPLOAD_STORAGE=disk.
 
 ================================================================================
 17. QUICK COMMAND CHEAT SHEET

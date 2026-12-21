@@ -1,7 +1,14 @@
-import fs from "fs";
+import crypto from "crypto";
 import path from "path";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { UPLOAD_DIR } from "../middleware/upload.js";
+import { imageExtension, documentExtension } from "../middleware/upload.js";
+import {
+  saveStoredFile,
+  deleteStoredFile,
+  findStoredFile,
+  openStoredFileStream,
+  uploadStorage,
+} from "../utils/fileStore.js";
 import User from "../models/User.js";
 import ExhibitorApplication from "../models/ExhibitorApplication.js";
 
@@ -10,8 +17,10 @@ import ExhibitorApplication from "../models/ExhibitorApplication.js";
 // here and also accept files already referenced by the caller's own records.
 const uploadOwners = new Map();
 
-const rememberOwner = (req, file) => {
-  if (req.user?._id) uploadOwners.set(file.filename, String(req.user._id));
+const SAFE_NAME = /^(img|doc)_[A-Za-z0-9._-]+$/;
+
+const rememberOwner = (req, filename) => {
+  if (req.user?._id) uploadOwners.set(filename, String(req.user._id));
 };
 
 const canDeleteUpload = async (req, filename) => {
@@ -32,14 +41,32 @@ const baseUrl = (req) => {
   return `${req.protocol}://${req.get("host")}`;
 };
 
-const fileResponse = (req, res, file) => {
+const makeFilename = (prefix, mimetype) => {
+  const ext = prefix === "img" ? imageExtension(mimetype) : documentExtension(mimetype);
+  return `${prefix}_${Date.now()}_${crypto.randomBytes(6).toString("hex")}${ext}`;
+};
+
+const saveUpload = async (req, prefix) => {
+  const filename = makeFilename(prefix, req.file.mimetype);
+  await saveStoredFile({
+    buffer: req.file.buffer,
+    filename,
+    contentType: req.file.mimetype,
+    originalName: req.file.originalname,
+    ownerId: req.user?._id,
+  });
+  rememberOwner(req, filename);
+  return filename;
+};
+
+const fileResponse = (req, res, filename) => {
   res.status(201).json({
     message: "File uploaded successfully",
-    url: `${baseUrl(req)}/uploads/${file.filename}`,
-    filename: file.filename,
-    originalName: file.originalname,
-    size: file.size,
-    mimetype: file.mimetype,
+    url: `${baseUrl(req)}/uploads/${filename}`,
+    filename,
+    originalName: req.file.originalname,
+    size: req.file.size,
+    mimetype: req.file.mimetype,
   });
 };
 
@@ -50,8 +77,8 @@ export const uploadImageFile = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("No image file received. Use multipart/form-data with field “file”.");
   }
-  rememberOwner(req, req.file);
-  fileResponse(req, res, req.file);
+  const filename = await saveUpload(req, "img");
+  fileResponse(req, res, filename);
 });
 
 // @desc    Upload a supporting document (exhibitor applications)
@@ -61,15 +88,15 @@ export const uploadDocumentFile = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("No document received. Use multipart/form-data with field “file”.");
   }
-  rememberOwner(req, req.file);
-  fileResponse(req, res, req.file);
+  const filename = await saveUpload(req, "doc");
+  fileResponse(req, res, filename);
 });
 
 // @desc    Delete one of my uploaded files (by filename)
 // @route   DELETE /api/uploads/:filename
 export const deleteUploadedFile = asyncHandler(async (req, res) => {
   const name = path.basename(String(req.params.filename || ""));
-  if (!/^(img|doc)_[A-Za-z0-9._-]+$/.test(name)) {
+  if (!SAFE_NAME.test(name)) {
     res.status(400);
     throw new Error("Invalid file name");
   }
@@ -77,8 +104,30 @@ export const deleteUploadedFile = asyncHandler(async (req, res) => {
     res.status(403);
     throw new Error("You can only delete files you uploaded");
   }
-  const target = path.join(UPLOAD_DIR, name);
-  if (fs.existsSync(target)) fs.unlinkSync(target);
+  await deleteStoredFile(name);
   uploadOwners.delete(name);
   res.json({ message: "File deleted" });
 });
+
+// @desc    Serve an uploaded file from GridFS (production default). In disk
+//          mode the request falls through to express.static(server/uploads).
+// @route   GET /uploads/:filename
+export const serveUploadedFile = async (req, res, next) => {
+  const name = path.basename(String(req.params.filename || ""));
+  if (!SAFE_NAME.test(name) || uploadStorage() === "disk") return next();
+  try {
+    const file = await findStoredFile(name);
+    if (!file) return next();
+    res.setHeader("Content-Type", file.metadata?.contentType || "application/octet-stream");
+    res.setHeader("Content-Length", String(file.length));
+    res.setHeader("Cache-Control", "public, max-age=604800");
+    const stream = openStoredFileStream(file._id);
+    stream.on("error", (err) => {
+      if (!res.headersSent) next(err);
+      else res.destroy(err);
+    });
+    stream.pipe(res);
+  } catch (err) {
+    next(err);
+  }
+};

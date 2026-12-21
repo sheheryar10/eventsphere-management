@@ -1,5 +1,7 @@
 import "dotenv/config";
 import http from "http";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,7 +12,12 @@ import routes from "./routes/index.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { UPLOAD_DIR } from "./middleware/upload.js";
+import { uploadStorage } from "./utils/fileStore.js";
+import { serveUploadedFile } from "./controllers/uploadController.js";
 import { COOKIE_NAME, verifyToken } from "./middleware/auth.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LOGO_FILE = path.resolve(__dirname, "./assets/logo.png");
 
 const app = express();
 const server = http.createServer(app);
@@ -37,8 +44,12 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: "2mb" }));
 
-// Public uploaded files (expo covers, company logos, application documents)
-app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", fallthrough: true }));
+// Brand logo (used as a hosted image in transactional emails sent through HTTPS APIs)
+app.get("/api/branding/logo", (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.type("png");
+  res.sendFile(LOGO_FILE);
+});
 
 app.get("/api/health", (req, res) =>
   res.json({
@@ -47,6 +58,12 @@ app.get("/api/health", (req, res) =>
     time: new Date().toISOString(),
   })
 );
+
+// Public uploaded files (expo covers, company logos, application documents).
+// GridFS in production (survives restarts without a persistent disk), local
+// disk in development — or whichever UPLOAD_STORAGE selects.
+app.get("/uploads/:filename", serveUploadedFile);
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", fallthrough: true }));
 
 app.use("/api", apiLimiter, routes);
 
@@ -97,13 +114,15 @@ if (process.env.NODE_ENV === "production") {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "dev_secret") {
     console.warn("[security] Set a strong JWT_SECRET in production!");
   }
-  if (!process.env.SMTP_HOST) {
-    console.warn("[email] SMTP is not configured — verification/reset emails cannot be delivered in production.");
+  if (!process.env.SMTP_HOST && !process.env.BREVO_API_KEY) {
+    console.warn(
+      "[email] No email provider configured (set SMTP_HOST or BREVO_API_KEY) — verification/reset emails cannot be delivered in production."
+    );
   }
 }
 
 connectDB().then(() => {
   server.listen(PORT, () => {
-    console.log(`EventSphere API running on http://localhost:${PORT}`);
+    console.log(`EventSphere API running on http://localhost:${PORT} (uploads: ${uploadStorage()})`);
   });
 });

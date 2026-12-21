@@ -16,7 +16,7 @@ outside this folder (except Node.js and MongoDB installed on the computer).
 SUMMARY
 --------------------------------------------------------------------------------
   Total project files (excluding node_modules, client/dist, runtime uploads,
-  development email outbox and the ZIP)                                : 134
+  development email outbox and the ZIP)                                : 135
 
   .gitignore                               1
   README.md                                1
@@ -24,7 +24,7 @@ SUMMARY
   EventSphere-Run-Setup-Guide.txt          1
   PROJECT-FILES.txt                        1  (this index file)
   client/                                 60  (config 5 + public 12 + src 43)
-  server/                                 57  (config 4 + assets 1 + src 52)
+  server/                                 58  (config 4 + assets 1 + src 53)
   database/eventsphere-backup/            12  (11 collections + manifest)
 
   Breakdown of client/src (43):
@@ -35,14 +35,14 @@ SUMMARY
     pages/ (admin 4, attendee 6, exhibitor 2, shared 2, root/auth 7) 21
     utils/                                                            3
 
-  Breakdown of server/src (52):
+  Breakdown of server/src (53):
     server.js, seed.js, backup.js                                     3
     config/                                                           1
     controllers/                                                     13
     middleware/                                                       5
     models/                                                          11
     routes/                                                          14
-    utils/                                                            5
+    utils/                                                            6
 
   NOT stored in the project / ZIP (recreated automatically):
     - client/node_modules/    -> created by `npm install` inside client/
@@ -94,14 +94,16 @@ PROJECT TREE (HIGH LEVEL)
   |   |-- package.json
   |   |-- package-lock.json
   |   `-- src/
-  |       |-- assets/logo.png        (inline CID logo for transactional emails)
+  |       |-- assets/logo.png        (brand logo: inline CID attachment for
+  |       |                           SMTP emails + hosted /api/branding/logo
+  |       |                           for Brevo HTTPS API emails)
   |       |-- server.js, seed.js, backup.js
   |       |-- config/db.js
   |       |-- controllers/           (13 controllers)
   |       |-- middleware/            (auth, error, rateLimit, upload, validate)
   |       |-- models/                (11 Mongoose models)
   |       |-- routes/                (13 route modules + index.js)
-  |       `-- utils/                 (asyncHandler, email, expoStatus,
+  |       `-- utils/                 (asyncHandler, email, expoStatus, fileStore,
   |                                   generateToken, notify)
   `-- database/
       `-- eventsphere-backup/        (11 collection JSON files + manifest.json)
@@ -116,8 +118,9 @@ PROJECT TREE (HIGH LEVEL)
 
   README.md
       Main technical documentation: highlights, tech stack, screens & roles,
-      project structure, quick start, environment variables (incl. SMTP and
-      SERVER_URL), email delivery & verification flow, cookie session model,
+      project structure, quick start, environment variables (incl. SMTP,
+      BREVO_API_KEY, UPLOAD_STORAGE and SERVER_URL), email delivery &
+      verification flow, cookie session model,
       seeded accounts (verified), seed data, complete API reference,
       Socket.IO events, file uploads, backup & restore, security notes, manual
       test checklist and troubleshooting.
@@ -135,11 +138,13 @@ PROJECT TREE (HIGH LEVEL)
   EventSphere-Run-Setup-Guide.txt
       Complete SETUP MANUAL for running the project on any other computer:
       Node.js 22 LTS + MongoDB installation, ZIP/content overview, backend &
-      frontend setup, full `.env` explanation (SMTP, Ethereal dev inbox,
-      outbox, SERVER_URL), database seed/backup/restore, verifying email +
+      frontend setup, full `.env` explanation (SMTP, BREVO_API_KEY, Ethereal
+      dev inbox, outbox, UPLOAD_STORAGE/GridFS, SERVER_URL), database
+      seed/backup/restore, verifying email +
       password reset, MongoDB Atlas option, changing ports, LAN access,
-      production build + deployment (HTTPS, SMTP, cookies), 28 troubleshooting
-      entries, quick command cheat sheet and final checklist.
+      production build + deployment (HTTPS, Brevo HTTPS API / SMTP, GridFS,
+      cookies), 29 troubleshooting entries, quick command cheat sheet and
+      final checklist.
 
   PROJECT-FILES.txt
       This file - index of every project file with its purpose and counts.
@@ -550,13 +555,16 @@ PROJECT TREE (HIGH LEVEL)
         MAIL_FROM="EventSphere Management" <no-reply@eventsphere.com>
         SERVER_URL=http://localhost:5000
         SMTP_HOST= / SMTP_PORT=587 / SMTP_SECURE=false / SMTP_USER= / SMTP_PASS=
-      SMTP values are blank on purpose: development uses a Nodemailer Ethereal
-      test inbox + server/emails-outbox/ automatically. Replace all secrets and
-      configure real SMTP before production.
+        BREVO_API_KEY= / UPLOAD_STORAGE=
+      SMTP and Brevo values are blank on purpose: development uses a Nodemailer
+      Ethereal test inbox + server/emails-outbox/ automatically, and uploads
+      go to server/uploads/. Replace all secrets and configure real email
+      (BREVO_API_KEY or SMTP) before production.
 
   server/.env.example
       Template of the environment file (placeholder JWT secret, documented
-      mail/SMTP keys, SERVER_URL). Copy to server/.env if it is missing.
+      mail/SMTP/Brevo keys, UPLOAD_STORAGE, SERVER_URL). Copy to server/.env
+      if it is missing.
 
 3.2 Server entry, scripts & utilities (server/src)
 --------------------------------------------------------------------------------
@@ -564,11 +572,14 @@ PROJECT TREE (HIGH LEVEL)
       Starts Express app and HTTP server: Helmet security headers
       (crossOriginResourcePolicy: cross-origin so /uploads embeds anywhere),
       CORS restricted to CLIENT_URL + localhost/127.0.0.1:5173/4173 with
-      credentials, cookie-parser, JSON body limit 2mb, static /uploads
-      (7-day cache, files outside src), /api/health endpoint, mounts all /api
-      routes, attaches Socket.IO with cookie/Bearer handshake auth and
-      personal rooms (user:<id>), connects MongoDB and listens on PORT.
-      Logs dev-email mode and warns when production has no SMTP configured.
+      credentials, cookie-parser, JSON body limit 2mb, GET /uploads/:filename
+      (GridFS stream in production / UPLOAD_STORAGE=gridfs) followed by static
+      /uploads fallback for disk mode (7-day cache), /api/branding/logo (PNG
+      used as hosted logo in Brevo API emails), /api/health endpoint, mounts
+      all /api routes, attaches Socket.IO with cookie/Bearer handshake auth
+      and personal rooms (user:<id>), connects MongoDB and listens on PORT.
+      Logs dev-email mode and warns when production has no email provider
+      (SMTP_HOST or BREVO_API_KEY) configured.
 
   server/src/config/db.js
       Mongoose connection helper (MONGODB_URI or default
@@ -584,7 +595,8 @@ PROJECT TREE (HIGH LEVEL)
       45 booths, 15 exhibitor applications, 16 sessions, 72 registrations,
       8 bookmarks, 18 messages, 5 feedback entries, 27 persisted
       notifications and 0 boothviews = 230 documents across 10 populated
-      collections. Prints a short summary of the seeded accounts (pointing to
+      collections. Also wipes GridFS uploads (uploads.files / uploads.chunks)
+      if they exist. Prints a short summary of the seeded accounts (pointing to
       README.md -> Seeded accounts) and counts. Dates are relative to the day
       you run it.
 
@@ -596,31 +608,47 @@ PROJECT TREE (HIGH LEVEL)
         npm run restore -> drops the collections and re-imports that backup.
 
   server/src/assets/logo.png
-      EventSphere logo raster (256 px) sent as an inline CID attachment
-      (cid:eventsphere-logo) in every transactional email so the brand shows
-      even when remote images are blocked.
+      EventSphere logo raster (256 px). Sent as an inline CID attachment
+      (cid:eventsphere-logo) in SMTP emails; Brevo HTTPS API emails reference
+      the hosted copy at <SERVER_URL>/api/branding/logo instead.
 
   server/src/utils/asyncHandler.js
       Wraps async route handlers and forwards errors to Express error
       middleware.
 
   server/src/utils/email.js
-      Transactional email service (Nodemailer):
+      Transactional email service (Nodemailer SMTP or Brevo HTTPS API):
         - Branded responsive HTML templates + plain-text fallback with company
-          name (MAIL_COMPANY_NAME), inline CID logo, gradient header, CTA
+          name (MAIL_COMPANY_NAME), logo, gradient header, CTA
           button and footer: verification email, welcome email, password reset
           email, password-changed confirmation email.
-        - Delivery mode: real SMTP when SMTP_HOST + SMTP_USER + SMTP_PASS are
-          set (port 465 / SMTP_SECURE=true uses TLS); otherwise in development
-          a Nodemailer Ethereal test account is created automatically and each
-          rendered HTML email is also written to server/emails-outbox/; in
-          production without SMTP sending is skipped with a warning.
+        - Delivery mode (first match wins):
+            1. BREVO_API_KEY set -> POST https://api.brevo.com/v3/smtp/email
+               over HTTPS port 443 (works on hosts that block SMTP ports, e.g.
+               Render free web services). MAIL_FROM must be a verified sender
+               in Brevo; the logo is loaded from <SERVER_URL>/api/branding/logo.
+            2. SMTP_HOST + SMTP_USER + SMTP_PASS set -> Nodemailer SMTP
+               (port 465 / SMTP_SECURE=true uses TLS), inline CID logo.
+            3. Development without either -> Nodemailer Ethereal test account;
+               every rendered email is also written to server/emails-outbox/.
+            4. Production without either -> sending is skipped with a startup
+               warning (API still responds with emailSent: false).
         - devMailFields() adds devVerifyUrl / devResetUrl / devPreviewUrl only
           when NODE_ENV !== "production".
 
   server/src/utils/expoStatus.js
       Date-aware expo status helpers (derives ongoing/completed from dates
       where needed, keeps draft/cancelled semantics).
+
+  server/src/utils/fileStore.js
+      Upload storage abstraction shared by the upload controller and the
+      /uploads/:filename file server. UPLOAD_STORAGE=gridfs (default when
+      NODE_ENV=production) stores files in MongoDB GridFS (bucket "uploads":
+      uploads.files + uploads.chunks) with contentType/originalName/ownerId
+      metadata so uploads survive restarts and redeploys without a persistent
+      disk. UPLOAD_STORAGE=disk (default in development) writes to
+      server/uploads/. Exposes saveStoredFile, deleteStoredFile,
+      findStoredFile, openStoredFileStream and uploadStorage.
 
   server/src/utils/generateToken.js
       Creates a signed JWT for a user id using JWT_SECRET / JWT_EXPIRES_IN.
@@ -660,11 +688,12 @@ PROJECT TREE (HIGH LEVEL)
       TRUST_PROXY=true enables correct client IPs behind a reverse proxy.
 
   middleware/upload.js
-      Multer disk storage into server/uploads with generated unique filenames
+      Multer memory storage (files are saved by utils/fileStore.js to
+      server/uploads/ or GridFS), generated unique filenames
       (img_<ts>_<hex>.<ext> / doc_<ts>_<hex>.<ext>), MIME allow-lists and size
       limits: uploadImage (JPG/PNG/WEBP/GIF, 3 MB) and uploadDocument
       (PDF/DOC/DOCX/TXT/JPG/PNG/WEBP/GIF, 8 MB). Disallowed types are rejected
-      before writing to disk.
+      before anything is stored.
 
   middleware/validate.js
       Zod request validation schemas + validateBody middleware:
@@ -786,11 +815,15 @@ PROJECT TREE (HIGH LEVEL)
       markAllRead, markOneRead, deleteNotification, clearNotifications.
 
   uploadController.js
-      uploadImageFile, uploadDocumentFile (returns { url, filename,
-      originalName, size, mimetype }; URL built from SERVER_URL or request
-      host), deleteUploadedFile (ownership: admins any file; other users only
-      files they uploaded in this server run or referenced by their own
-      company logo / exhibitor applications; 403 otherwise).
+      uploadImageFile, uploadDocumentFile (store through fileStore into disk or
+      GridFS; returns { url, filename, originalName, size, mimetype }; URL
+      built from SERVER_URL or request host), deleteUploadedFile (removes from
+      disk or GridFS; ownership: admins any file; other users only files they
+      uploaded in this server run or referenced by their own company logo /
+      exhibitor applications; 403 otherwise), serveUploadedFile (GET
+      /uploads/:filename streaming from GridFS in gridfs mode with stored
+      Content-Type and 7-day cache header; falls through to static files in
+      disk mode).
 
   userController.js
       getUsers (admin list with pagination support, filters role/search/
@@ -840,6 +873,10 @@ PROJECT TREE (HIGH LEVEL)
   notificationRoutes.js  /api/notifications  list, read-all, :id/read, :id,
                                              clear all
   uploadRoutes.js        /api/uploads        image, document, :filename delete
+                                             (GET /uploads/:filename is served
+                                             by server.js, not under /api;
+                                             GET /api/branding/logo is also in
+                                             server.js)
 
 ================================================================================
 4. DATABASE BACKUP (database/eventsphere-backup)

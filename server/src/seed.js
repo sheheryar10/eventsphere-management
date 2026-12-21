@@ -70,6 +70,14 @@ const mkUser = async (data, { createdDaysAgo, lastLoginHoursAgo }) => {
 const run = async () => {
   await connectDB();
 
+  // Also remove any files previously uploaded to GridFS (production uploads).
+  const existingCollections = (
+    await mongoose.connection.db.listCollections().toArray()
+  ).map((c) => c.name);
+  const gridCleanup = ["uploads.files", "uploads.chunks"]
+    .filter((name) => existingCollections.includes(name))
+    .map((name) => mongoose.connection.db.collection(name).deleteMany({}));
+
   await Promise.all([
     User.deleteMany({}),
     Expo.deleteMany({}),
@@ -82,6 +90,7 @@ const run = async () => {
     Feedback.deleteMany({}),
     Notification.deleteMany({}),
     BoothView.deleteMany({}),
+    ...gridCleanup,
   ]);
 
   // ------------------------------------------------------------------ Users

@@ -1,21 +1,20 @@
 import multer from "multer";
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOAD_DIR = path.resolve(__dirname, "../../uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const IMAGE_TYPES = {
+export const IMAGE_TYPES = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
 };
 
-const DOCUMENT_TYPES = {
+export const DOCUMENT_TYPES = {
   ...IMAGE_TYPES,
   "application/pdf": ".pdf",
   "application/msword": ".doc",
@@ -23,16 +22,13 @@ const DOCUMENT_TYPES = {
   "text/plain": ".txt",
 };
 
-const makeStorage = (prefix) =>
-  multer.diskStorage({
-    destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname || "").toLowerCase().slice(0, 8);
-      const safe = `${prefix}_${Date.now()}_${crypto.randomBytes(6).toString("hex")}${ext}`;
-      cb(null, safe);
-    },
-  });
+export const imageExtension = (mimetype) => IMAGE_TYPES[mimetype] || "";
+export const documentExtension = (mimetype) => DOCUMENT_TYPES[mimetype] || "";
 
+// Files are received in memory and then handed to utils/fileStore.js, which
+// writes them to local disk in development (server/uploads/) or to MongoDB
+// GridFS in production. GridFS keeps logos, covers and application documents
+// available across restarts and redeploys on hosts without a persistent disk.
 const makeFileFilter = (types, label) => (req, file, cb) => {
   if (types[file.mimetype]) return cb(null, true);
   const err = new Error(`Unsupported file type. Allowed: ${label}`);
@@ -41,13 +37,13 @@ const makeFileFilter = (types, label) => (req, file, cb) => {
 };
 
 const imageUploader = multer({
-  storage: makeStorage("img"),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 3 * 1024 * 1024, files: 1 },
   fileFilter: makeFileFilter(IMAGE_TYPES, "JPG, PNG, WEBP or GIF images"),
 });
 
 const documentUploader = multer({
-  storage: makeStorage("doc"),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   fileFilter: makeFileFilter(DOCUMENT_TYPES, "PDF, DOC, DOCX, TXT, JPG, PNG, WEBP or GIF"),
 });

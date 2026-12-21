@@ -6,11 +6,14 @@ import { fileURLToPath } from "url";
 /**
  * EventSphere transactional email service.
  *
- * - Production / real delivery: configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
- *   (Gmail app password, Brevo, SendGrid SMTP, Zoho, etc.) and MAIL_FROM.
- * - Development without SMTP: uses a real Ethereal SMTP inbox automatically (preview URL
- *   is logged and returned to the API in dev) and always writes the rendered email to
- *   server/emails-outbox/ so it can be inspected offline.
+ * Delivery options (first match wins):
+ * 1. BREVO_API_KEY set -> Brevo transactional HTTP API over HTTPS (port 443).
+ *    Use this on hosts that block outbound SMTP ports (e.g. Render free web
+ *    services). The sender in MAIL_FROM must be a verified sender in Brevo.
+ * 2. SMTP_HOST + SMTP_USER + SMTP_PASS set -> Nodemailer SMTP
+ *    (Gmail app password, Brevo SMTP, SendGrid SMTP, Zoho, etc.) + MAIL_FROM.
+ * 3. Development without either -> Ethereal test inbox + local outbox copy.
+ *    server/emails-outbox/ always gets the rendered HTML in development.
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +36,21 @@ export const escapeHtml = (value = "") =>
 
 const hasSmtpConfig = () =>
   Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+const hasBrevoConfig = () => Boolean(process.env.BREVO_API_KEY);
+
+// Public backend URL used for assets referenced inside emails (the logo image
+// sent through HTTPS email APIs, which do not support inline cid attachments).
+const serverBaseUrl = () =>
+  String(process.env.SERVER_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
+const hostedLogoUrl = () => (serverBaseUrl() ? `${serverBaseUrl()}/api/branding/logo` : "");
+
+// Parses MAIL_FROM into { name, email } (understands `"Name" <email>` and plain emails).
+const parseFrom = () => {
+  const raw = String(mailFrom()).trim();
+  const match = raw.match(/^"?([^"<]*?)"?\s*<([^>]+)>$/);
+  if (match) return { name: (match[1] || "").trim() || companyName(), email: match[2].trim() };
+  return { name: companyName(), email: raw };
+};
 
 let cachedTransporter = null;
 let cachedMode = null;
@@ -41,6 +59,12 @@ let transportResolved = false;
 const resolveTransporter = async () => {
   if (transportResolved) return { transporter: cachedTransporter, mode: cachedMode };
   transportResolved = true;
+
+  if (hasBrevoConfig()) {
+    cachedTransporter = null;
+    cachedMode = "brevo";
+    return { transporter: cachedTransporter, mode: cachedMode };
+  }
 
   if (hasSmtpConfig()) {
     cachedTransporter = nodemailer.createTransport({
@@ -239,6 +263,46 @@ const writeOutbox = (to, subject, html) => {
   }
 };
 
+// Sends one email through the Brevo transactional API (HTTPS, port 443).
+const sendViaBrevo = async ({ to, subject, html, text }) => {
+  const logoUrl = hostedLogoUrl();
+  const htmlContent = logoUrl ? html.split("cid:eventsphere-logo").join(logoUrl) : html;
+  let response;
+  try {
+    response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: parseFrom(),
+        to: [{ email: to }],
+        subject,
+        htmlContent,
+        textContent: text || undefined,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (err) {
+    throw new Error(
+      err?.name === "TimeoutError" ? "Brevo API request timed out" : err.message || "Brevo API request failed"
+    );
+  }
+  const raw = await response.text();
+  let data = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = {};
+  }
+  if (!response.ok) {
+    throw new Error(data.message || data.error || `Brevo API responded with status ${response.status}`);
+  }
+  return data.messageId || null;
+};
+
 export const sendMail = async ({ to, subject, html, text }) => {
   const outboxFile = writeOutbox(to, subject, html);
   const { transporter, mode } = await resolveTransporter();
@@ -252,6 +316,17 @@ export const sendMail = async ({ to, subject, html, text }) => {
     outboxFile,
     error: null,
   };
+
+  if (mode === "brevo") {
+    try {
+      result.messageId = await sendViaBrevo({ to, subject, html, text });
+      result.delivered = true;
+    } catch (err) {
+      result.error = err.message;
+      console.error(`[email] Brevo API failed to send "${subject}" to ${to}: ${err.message}`);
+    }
+    return result;
+  }
 
   if (!transporter) return result;
 
