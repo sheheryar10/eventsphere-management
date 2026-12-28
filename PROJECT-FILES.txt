@@ -16,20 +16,20 @@ outside this folder (except Node.js and MongoDB installed on the computer).
 SUMMARY
 --------------------------------------------------------------------------------
   Total project files (excluding node_modules, client/dist, runtime uploads,
-  development email outbox and the ZIP)                                : 135
+  development email outbox and the ZIP)                                : 136
 
   .gitignore                               1
   README.md                                1
   EventSphere-User-Guide.txt               1
   EventSphere-Run-Setup-Guide.txt          1
   PROJECT-FILES.txt                        1  (this index file)
-  client/                                 60  (config 5 + public 12 + src 43)
+  client/                                 61  (config 5 + public 12 + src 44)
   server/                                 58  (config 4 + assets 1 + src 53)
   database/eventsphere-backup/            12  (11 collections + manifest)
 
-  Breakdown of client/src (43):
+  Breakdown of client/src (44):
     entry files (main.jsx, App.jsx, index.css, api/client.js)         4
-    components/                                                      12
+    components/                                                      13
     context/                                                          2
     hooks/                                                            1
     pages/ (admin 4, attendee 6, exhibitor 2, shared 2, root/auth 7) 21
@@ -82,7 +82,7 @@ PROJECT TREE (HIGH LEVEL)
   |   `-- src/
   |       |-- main.jsx, App.jsx, index.css
   |       |-- api/client.js
-  |       |-- components/            (12 components)
+  |       |-- components/            (13 components)
   |       |-- context/               (AuthContext, ToastContext)
   |       |-- hooks/                 (useRefresh.js)
   |       |-- pages/                 (admin 4, attendee 6, exhibitor 2, shared 2,
@@ -215,8 +215,9 @@ PROJECT TREE (HIGH LEVEL)
 2.3 Client entry files (client/src)
 --------------------------------------------------------------------------------
   client/src/main.jsx
-      React root: mounts <App /> inside <BrowserRouter>, wrapped with
-      ToastProvider and AuthProvider.
+      React root: mounts <App /> inside <HashRouter> (hash routing works on
+      any static host without SPA rewrite rules), wrapped with ToastProvider,
+      ServerWakeGate and AuthProvider.
 
   client/src/App.jsx
       All routes:
@@ -308,6 +309,14 @@ PROJECT TREE (HIGH LEVEL)
   client/src/components/BackToTop.jsx
       Floating "Back to top" button that appears after scrolling and smoothly
       scrolls to top.
+
+  client/src/components/ServerWakeGate.jsx
+      Cold-start gate for free-tier hosting (e.g. Bonto, which sleeps the API
+      app after 30 minutes of inactivity): probes GET /api/health with retries
+      and a 6s per-request timeout, shows a branded "Waking up the live server"
+      screen while the API starts (usually 3-10 seconds), and only mounts the
+      rest of the app once the API answers with JSON. Includes a Retry button
+      after 45 seconds. Invisible on a warm server.
 
   client/src/components/UploadField.jsx
       Real upload widgets backed by /api/uploads:

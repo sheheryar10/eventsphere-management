@@ -5,7 +5,7 @@ import User from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { notifyUser, broadcastChange } from "../utils/notify.js";
 import { syncExpoStatuses, isExpoOpenForApplications, isExpoActive } from "../utils/expoStatus.js";
-import { renderEmail, sendMail, clientUrl, escapeHtml } from "../utils/email.js";
+import { renderEmail, sendMail, appLink, escapeHtml } from "../utils/email.js";
 
 const isHttpUrl = (v) => /^https?:\/\/[^\s]+$/i.test(v);
 
@@ -131,7 +131,7 @@ const sendDecisionEmail = (application, exhibitor, expo, status, adminNote) => {
           "If you have questions, message the organizer from your dashboard.",
         ],
     ctaLabel: approved ? "Reserve my booth" : "Open EventSphere",
-    ctaUrl: approved ? `${clientUrl()}/app/expos/${expo._id}` : `${clientUrl()}/app`,
+    ctaUrl: approved ? appLink(`/app/expos/${expo._id}`) : appLink("/app"),
     accent: approved ? "#059669" : "#be123c",
     accentEnd: approved ? "#4f46e5" : "#f97316",
     note: adminNote && !approved ? undefined : "You can view this decision anytime in your dashboard.",
@@ -144,7 +144,7 @@ const sendDecisionEmail = (application, exhibitor, expo, status, adminNote) => {
       : `Update on your application · ${expo.title}`,
     html,
     text: approved
-      ? `Your application for ${expo.title} was approved. Reserve your booth: ${clientUrl()}/app/expos/${expo._id}`
+      ? `Your application for ${expo.title} was approved. Reserve your booth: ${appLink(`/app/expos/${expo._id}`)}`
       : `Your application for ${expo.title} was not approved.${adminNote ? ` Note: ${adminNote}` : ""}`,
   }).catch((err) => console.error("[applications] decision email failed:", err.message));
 };

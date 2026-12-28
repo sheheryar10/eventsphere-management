@@ -22,6 +22,11 @@ const OUTBOX_DIR = path.resolve(__dirname, "../../emails-outbox");
 
 export const companyName = () => process.env.MAIL_COMPANY_NAME || "EventSphere Management";
 export const clientUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "");
+// Hash-based route URL (works on any static host without SPA rewrite rules).
+export const appLink = (path = "/") => {
+  const clean = String(path || "/").replace(/^#/, "");
+  return `${clientUrl()}/#${clean.startsWith("/") ? clean : `/${clean}`}`;
+};
 const mailFrom = () =>
   process.env.MAIL_FROM || `"${companyName()}" <no-reply@eventsphere.com>`;
 const isDev = () => process.env.NODE_ENV !== "production";
@@ -230,7 +235,7 @@ export const renderEmail = ({
                       Need help? Reply to this email or contact the organizer from your dashboard.
                     </td>
                     <td align="right" style="font-size:11px;line-height:1.6;color:#64748b;white-space:nowrap;">
-                      <a href="${escapeHtml(clientUrl())}" style="color:#a5b4fc;text-decoration:none;font-weight:600;">Open EventSphere →</a>
+                      <a href="${escapeHtml(appLink("/"))}" style="color:#a5b4fc;text-decoration:none;font-weight:600;">Open EventSphere →</a>
                     </td>
                   </tr>
                 </table>
@@ -368,7 +373,7 @@ export const sendMail = async ({ to, subject, html, text }) => {
 /* ------------------------------------------------------------------ */
 
 export const sendVerificationEmail = async (user, rawToken) => {
-  const url = `${clientUrl()}/verify-email/${rawToken}`;
+  const url = appLink(`/verify-email/${rawToken}`);
   const firstName = String(user.name || "there").split(" ")[0];
   const html = renderEmail({
     preheader: `Verify your email to activate your ${companyName()} account.`,
@@ -391,7 +396,7 @@ export const sendVerificationEmail = async (user, rawToken) => {
 };
 
 export const sendPasswordResetEmail = async (user, rawToken) => {
-  const url = `${clientUrl()}/reset-password/${rawToken}`;
+  const url = appLink(`/reset-password/${rawToken}`);
   const firstName = String(user.name || "there").split(" ")[0];
   const html = renderEmail({
     preheader: "Reset your EventSphere password.",
@@ -426,7 +431,7 @@ export const sendPasswordChangedEmail = async (user) => {
       { label: "Changed at", value: new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) },
     ],
     ctaLabel: "Go to EventSphere",
-    ctaUrl: `${clientUrl()}/login`,
+    ctaUrl: appLink("/login"),
     note: "If you did not make this change, reset your password immediately using “Forgot password” and contact the organizer.",
     accent: "#0f766e",
     accentEnd: "#2563eb",
@@ -458,12 +463,12 @@ export const sendWelcomeEmail = async (user) => {
     intro: `Thanks for verifying your email address. Your <strong>${escapeHtml(role === "exhibitor" ? "Exhibitor" : "Attendee")}</strong> account is now active and you can log in to EventSphere.`,
     bullets: tips,
     ctaLabel: "Log in to EventSphere",
-    ctaUrl: `${clientUrl()}/login`,
+    ctaUrl: appLink("/login"),
     note: "For your security, never share your password or verification links with anyone.",
     accent: "#059669",
     accentEnd: "#4f46e5",
     recipientEmail: user.email,
   });
-  const text = `Welcome aboard, ${firstName}! Your EventSphere account is verified. Log in: ${clientUrl()}/login`;
+  const text = `Welcome aboard, ${firstName}! Your EventSphere account is verified. Log in: ${appLink("/login")}`;
   return sendMail({ to: user.email, subject: "Welcome to EventSphere — your account is verified", html, text });
 };

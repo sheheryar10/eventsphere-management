@@ -11,23 +11,48 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) expo & event management
 
 ## Table of Contents
 
-1. [Highlights](#highlights)
-2. [Tech Stack](#tech-stack)
-3. [Screens & Roles](#screens--roles)
-4. [Project Structure](#project-structure)
-5. [Quick Start](#quick-start)
-6. [Environment Variables](#environment-variables)
-7. [Email Delivery & Account Verification](#email-delivery--account-verification)
-8. [Authentication & Session Model](#authentication--session-model)
-9. [Seeded Accounts](#seeded-accounts)
-10. [Seed Data](#seed-data)
-11. [API Reference](#api-reference)
-12. [Real-Time Layer (Socket.IO)](#real-time-layer-socketio)
-13. [File Uploads](#file-uploads)
-14. [Database Backup & Restore](#database-backup--restore)
-15. [Security Notes](#security-notes)
-16. [Manual Test Checklist](#manual-test-checklist)
-17. [Troubleshooting](#troubleshooting)
+1. [Live Deployment](#live-deployment)
+2. [Highlights](#highlights)
+3. [Tech Stack](#tech-stack)
+4. [Screens & Roles](#screens--roles)
+5. [Project Structure](#project-structure)
+6. [Quick Start](#quick-start)
+7. [Environment Variables](#environment-variables)
+8. [Email Delivery & Account Verification](#email-delivery--account-verification)
+9. [Authentication & Session Model](#authentication--session-model)
+10. [Seeded Accounts](#seeded-accounts)
+11. [Seed Data](#seed-data)
+12. [API Reference](#api-reference)
+13. [Real-Time Layer (Socket.IO)](#real-time-layer-socketio)
+14. [File Uploads](#file-uploads)
+15. [Database Backup & Restore](#database-backup--restore)
+16. [Security Notes](#security-notes)
+17. [Manual Test Checklist](#manual-test-checklist)
+18. [Troubleshooting](#troubleshooting)
+
+---
+
+## Live Deployment
+
+A public live deployment is running on **Bonto** (free plan) with **MongoDB Atlas** as the production database:
+
+| Part | Public URL | Notes |
+| --- | --- | --- |
+| Web app | <https://sheheryar-eventsphere-web-7k3x.bonto.page> | Static Vite production build |
+| REST API | <https://sheheryar-eventsphere-api-7k3x.bonto.page/api> | Node.js app (Express 5 + Socket.IO) |
+| Health check | <https://sheheryar-eventsphere-api-7k3x.bonto.page/api/health> | Returns `{"status":"ok",...}` |
+| Uploaded files | `https://sheheryar-eventsphere-api-7k3x.bonto.page/uploads/<filename>` | Stored in MongoDB Atlas GridFS |
+
+Production configuration used by the live apps:
+
+- **Database** — MongoDB Atlas (`eventsphere` database), seeded with the same 230-document sample data via `npm run seed`. Configure the connection string in `MONGODB_URI`.
+- **Email** — real Gmail SMTP (`smtp.gmail.com:465`, secure) sent from the configured `MAIL_FROM` sender (`EventSphere Management`). Verification, welcome, password-reset and password-changed emails are delivered to real inboxes. The Brevo HTTPS API (`BREVO_API_KEY`) remains available as an alternative for hosts that block outbound SMTP. SMTP credentials live only in the host's environment variables.
+- **Uploads** — `UPLOAD_STORAGE=gridfs` stores expo covers, company logos and application documents in MongoDB Atlas GridFS, so files survive restarts and redeploys without a persistent disk.
+- **Routing** — the client uses `HashRouter` (`/#/login`, `/#/verify-email/<token>`, `/#/reset-password/<token>`), and every link inside transactional emails uses the same `/#/...` form. Deep links therefore work on any static host without SPA rewrite rules.
+- **Sessions & real-time** — production cookies are `HttpOnly; Secure; SameSite=None`, CORS is restricted to the live frontend origin, and Socket.IO authenticates from the same cookie (or `handshake.auth.token`) for live chat and notifications.
+- **Free-tier wake gate** — Bonto sleeps the API app after 30 minutes of inactivity. `client/src/components/ServerWakeGate.jsx` probes `/api/health` before mounting the app, showing a branded "Waking up the live server…" screen and retrying automatically until the API answers with JSON (usually 3–10 seconds), so the first visit after idle works without a manual refresh.
+- **Free-plan limits** — the Bonto free plan allows 3 apps, 75 usage hours/month for the API app, 1 shared CPU / 512 MB RAM and a 30-minute idle sleep; static sites do not consume usage hours. For always-on production without cold starts, upgrade the host or move the API to a VPS/paid host with the same environment variables.
+- **Secrets** — Atlas URI, `JWT_SECRET`, SMTP credentials and host logins are stored only in the host's environment variables and a local untracked `server/.env`; they are never committed to Git or included in the project ZIP.
 
 ---
 
@@ -129,7 +154,8 @@ sh ep/
 │   │   ├── api/client.js        # Axios instance (cookies), upload helpers, downloadFile, API/Socket URLs
 │   │   ├── components/          # Layout, ui kit, FloorPlan, ExpoCard, Motion (Reveal/CountUp),
 │   │   │                        # BackToTop, NotificationCenter, GuideModal, PublicNavbar,
-│   │   │                        # ProtectedRoute, Logo, UploadField (ImageUpload/DocumentUpload)
+│   │   │                        # ProtectedRoute, Logo, UploadField (ImageUpload/DocumentUpload),
+│   │   │                        # ServerWakeGate (free-tier cold-start screen)
 │   │   ├── context/             # AuthContext (cookie session + socket + server notifications), ToastContext
 │   │   ├── hooks/useRefresh.js  # Re-run loaders on real-time data events
 │   │   ├── pages/
