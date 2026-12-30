@@ -30,7 +30,7 @@ router.put("/:id", protect, authorize("admin"), updateExpo);
 router.delete("/:id", protect, authorize("admin"), deleteExpo);
 
 // Nested resources
-router.get("/:expoId/booths", getBoothsByExpo);
+router.get("/:expoId/booths", optionalAuth, getBoothsByExpo);
 router.post("/:expoId/booths", protect, authorize("admin"), createBooth);
 router.post("/:expoId/booths/generate", protect, authorize("admin"), generateBooths);
 
